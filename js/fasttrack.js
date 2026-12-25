@@ -19,7 +19,8 @@ var FASTTRACK = {
 
         // new savings and salary
         playerObj.cash += playerObj.payday * 100;
-        playerObj.cashFlowDay = playerObj.payday + 50000;
+        // 快车道的现金流日从老鼠赛跑的月现金流起步，再增加 $50,000 即获胜
+        playerObj.cashFlowDay = playerObj.payday;
         playerObj.winPay = playerObj.cashFlowDay + 50000;
 
         //playerObj.totalIncome += APP.display.getExpenses(APP.currentPlayerArrPos());
@@ -79,8 +80,12 @@ var FASTTRACK = {
         APP.finance.statement();
     },
     rollDie: function(dieCount) {
-        var die = Math.floor(Math.random() * 6) + 1;
-        return die * dieCount;
+        // 快车道掷多骰时取各骰点数之和，而不是单个骰子乘以骰数
+        var total = 0;
+        for (var i = 0; i < dieCount; i++) {
+            total += Math.floor(Math.random() * 6) + 1;
+        }
+        return total;
     },
     movePlayer: function(dieCount) {
         //move player piece the amount of rolledDie
@@ -88,36 +93,69 @@ var FASTTRACK = {
         var pObj = APP.players[player];
         var previousPosition = pObj.position;
         var dice = this.rollDie(dieCount);
+        var self = this;
 
-        var token = APP.display.tokens[player];
+        // 先播放中央骰子翻滚动画
+        $("#roll-info-container").show();
+        $("#roll-btn, #roll2-btn, #ft-roll-btn, #ft-roll2-btn").prop("disabled", true);
 
-        //remove old piece
-        var playerTokenEle = document.getElementById(
-            "player" + parseInt(APP.currentPlayer, 10) + "-piece"
-        );
-        playerTokenEle.remove();
+        APP.animateDice(dice, dieCount, function() {
+            $("#roll-info").text("Dice: " + String(dice));
+            APP.log("掷出 " + dice + " 点");
 
-        //update board position
-        this.updatePosition(dice);
-        // Add token to new section
-        var token = APP.display.tokens[player].ele;
-        var currentPosition = pObj.position;
-        var newSquare = document.getElementById(
-            "tokenSection2-" + parseInt(currentPosition, 10)
-        );
-        $(token).appendTo(newSquare);
+            // 逐格跳动棋子（1-40 环形）
+            var step = 0;
+            var hop = function() {
+                if (step < dice) {
+                    step++;
+                    var pos = ((previousPosition + step - 1) % 40) + 1;
+                    var tokenEl = document.getElementById("player" + parseInt(APP.currentPlayer, 10) + "-piece");
+                    var squareEl = document.getElementById("tokenSection2-" + parseInt(pos, 10));
+                    if (tokenEl && squareEl) {
+                        $(tokenEl).appendTo(squareEl);
+                        tokenEl.classList.remove("token-hopping");
+                        void tokenEl.offsetWidth;
+                        tokenEl.classList.add("token-hopping");
+                    }
+                    setTimeout(hop, 110);
+                } else {
+                    self.finishMove(previousPosition, dice);
+                }
+            };
+            hop();
+        });
+    },
+    finishMove: function(previousPosition, dice) {
+        var player = APP.currentPlayerArrPos();
+        var pObj = APP.players[player];
+        var currentPosition = ((previousPosition + dice - 1) % 40) + 1;
+
+        pObj.position = currentPosition;
+        $("#roll-btn, #roll2-btn, #ft-roll-btn, #ft-roll2-btn").prop("disabled", false);
 
         //when player lands on square load card
         APP.loadCard(currentPosition);
 
-        if (previousPosition < 10 && currentPosition >= 10) {
-            pObj.cash += pObj.payday;
-        } else if (previousPosition < 18 && currentPosition >= 18) {
-            pObj.cash += pObj.payday;
-        } else if (previousPosition < 30 && currentPosition >= 30) {
-            pObj.cash += pObj.payday;
-        } else if (previousPosition < 38 && previousPosition + dice >= 38) {
-            pObj.cash += pObj.payday;
+        // 经过或停留在现金流日（10 / 18 / 30 / 38 格）时领取月现金流
+        var paydaySquares = [10, 18, 30, 38];
+        var paydaysPassed = 0;
+        for (var i = 0; i < paydaySquares.length; i++) {
+            var sq = paydaySquares[i];
+            if (currentPosition >= previousPosition) {
+                if (sq > previousPosition && sq <= currentPosition) {
+                    paydaysPassed++;
+                }
+            } else {
+                if (sq > previousPosition || sq <= currentPosition) {
+                    paydaysPassed++;
+                }
+            }
+        }
+        if (paydaysPassed > 0) {
+            var pay = pObj.payday * paydaysPassed;
+            pObj.cash += pay;
+            APP.toast(pObj.name + " 现金流日 +$" + APP.display.numWithCommas(pay), "info");
+            APP.log("经过现金流日，领取 $" + APP.display.numWithCommas(pay), "good");
         }
 
         if (currentPosition == 24) {
@@ -653,7 +691,8 @@ var FASTTRACK = {
     opportunity: function(boardPosition) {
         var player = APP.players[APP.currentPlayerArrPos()];
         var currentSquare = "square" + String(boardPosition);
-        var asset = this.square[currentSquare];
+        // 拷贝一份，避免多人对局时直接改写棋盘上的卡牌定义
+        var asset = JSON.parse(JSON.stringify(this.square[currentSquare]));
 
         $("#ft-opp-prompt").hide();
 		
@@ -665,11 +704,15 @@ var FASTTRACK = {
 		asset.id = APP.finance.newId();
 		//add asset to player assets
 		player.fastTrackAssets.push(asset);
+
+		APP.toast("买入 " + asset.title + "，花费 $" + APP.display.numWithCommas(asset.cost) + "，现金流日 +$" + APP.display.numWithCommas(asset.cashFlow), "info");
+		APP.log("买入 " + asset.title + "，月现金流 +$" + APP.display.numWithCommas(asset.cashFlow), "good");
 			
 		if (currentSquare == "square17") {
 			//roll for outcome
 			var dieNum = this.rollDie(1);
 			
+			var baseCashFlow = asset.cashFlow;
 			
 			$("#ft-end-turn-btn").show();
 			
@@ -681,12 +724,13 @@ var FASTTRACK = {
 				$("#ft-opp-prompt").html("<p>You rolled a " + dieNum + ".</p><p>Deal Successful!</p>");
 				//increase player cash flow
 				asset.cashFlow = 75000;
-				player.cashFlowDay += asset.cashFlow;
+				player.cashFlowDay += asset.cashFlow - baseCashFlow;
 			} else {
 				$("#ft-opp-prompt").show();
 				$("#ft-opp-prompt").html("<p>You rolled a " + dieNum + ".</p><p>Deal Unsuccessful</p>");
 				//do not increase player cash flow
 				asset.cashFlow = 0;
+				player.cashFlowDay -= baseCashFlow;
 			}	
 			
 		    APP.finance.statement();
@@ -766,65 +810,60 @@ var FASTTRACK = {
                 player.cash = player.cash * 0.5;
                 break;
             case 21:
-                //console.log(player.fastTrackAssets);
-                //find lowest number in fastTrackAssets
-                var assets = player.fastTrackAssets.sort(function(a, b){
-					return a.cashFlow - b.cashFlow;
-				});
-				// find lowest asset 
-				var lowestAssetId = assets[0].id;
-
-                console.log("sorted array: ", assets);
-
+                // 失去现金流最低的一项资产
                 $("#ft-doodad-text2").hide();
-                $("#lowestAsset").text(assets[0].title);
-				
-				console.log("before: ", player.fastTrackAssets);
-				
-				player.totalIncome -= assets[0].cashFlow;
-                delete player.fastTrackAssets.id;
-				
-				console.log("after: ", player.fastTrackAssets);
+                if (player.fastTrackAssets.length > 0) {
+                    var assets = player.fastTrackAssets.slice().sort(function(a, b) {
+                        return a.cashFlow - b.cashFlow;
+                    });
+                    var lowestAsset = assets[0];
+                    $("#lowestAsset").text(lowestAsset.title);
+                    player.cashFlowDay -= lowestAsset.cashFlow;
+                    var idx = player.fastTrackAssets.indexOf(lowestAsset);
+                    if (idx > -1) {
+                        player.fastTrackAssets.splice(idx, 1);
+                    }
+                } else {
+                    $("#lowestAsset").text("No business to lose");
+                }
                 break;
             case 34:
-                var lowest = player.fastTrackAssets[0].cashFlow;
-
-                player.fastTrackAssets.forEach(function(current) {
-                    if (current.cashFlow < lowest) {
-                        lowest = current;
+                // 支付最低现金流资产的 10 倍作为维修费，付不起则失去该资产
+                if (player.fastTrackAssets.length > 0) {
+                    var assets = player.fastTrackAssets.slice().sort(function(a, b) {
+                        return a.cashFlow - b.cashFlow;
+                    });
+                    var lowestAsset = assets[0];
+                    var repairCost = lowestAsset.cashFlow * 10;
+                    $("#ft-doodad-text2").show();
+                    if (repairCost < player.cash) {
+                        player.cash -= repairCost;
+                        $("#ft-doodad-cost").text(APP.display.numWithCommas(repairCost));
+                    } else {
+                        $("#ft-doodad-text").text("You lost an asset: " + lowestAsset.title);
+                        player.cashFlowDay -= lowestAsset.cashFlow;
+                        var idx = player.fastTrackAssets.indexOf(lowestAsset);
+                        if (idx > -1) {
+                            player.fastTrackAssets.splice(idx, 1);
+                        }
+                        $("#ft-doodad-text2").hide();
                     }
-                });
-
-                console.log(lowest);
-				
-				var assets = player.fastTrackAssets.sort(function(a, b){
-					return a.cashFlow - b.cashFlow;
-				});
-				// find lowest asset 
-				var lowestAssetId = assets[0].id;
-				
-				lowest= lowestAsse
-                // pay ten times lowest asset or lose it
-                if ((10 * lowest) < player.cash) {
-                    player.cash - (lowest * 10);
-                    //show how much that player paid
-                    $("#ft-doodad-cost").text(APP.display.numWithCommas(lowest * 10));
                 } else {
-                    //remove asset
-                    //show the player lost an asset
-                    $("#ft-doodad-text").text("You lost an asset");
+                    $("#ft-doodad-text").text("No business to repair");
                     $("#ft-doodad-text2").hide();
                 }
                 break;
         }
 
+        APP.log("快车道事件（" + boardPosition + " 格）结算完成", "");
         $("#ft-end-turn-btn").show();
 		
 		APP.finance.statement();
     },
     dream: function() {
 		var player = APP.players[APP.currentPlayerArrPos()];
-		var dreamCost = Math.floor(Math.random() * 125000) + 50000;
+		// 梦想花费与开局选择的梦想绑定，不再每次落地随机
+		var dreamCost = player.dreamCost || 50000;
 		var node = document.createElement("div"); 
 		var textNode = document.createElement("h2");
 				
@@ -835,7 +874,7 @@ var FASTTRACK = {
 		
 		document.getElementById("ft-card-text").appendChild(node);
 
-		document.getElementById("dream-roll-text").innerHTML = "Your dream will cost $" + APP.display.numWithCommas(dreamCost);
+		document.getElementById("dream-roll-text").innerHTML = "Your dream \"" + player.dream + "\" will cost $" + APP.display.numWithCommas(dreamCost);
 		
 		if (player.cash < dreamCost) {
 			$("#ft-end-turn-btn").show();
@@ -982,12 +1021,26 @@ var FASTTRACK = {
 						//get random asset
 						var assetsLength = Object.size(scenarioObj.assets);
 						var selectedAsset = 'asset' + String(Math.floor(Math.random() * assetsLength) + 1);
-						//add to player.fastTrackAssets
-						player.fastTrackAssets.push(scenarioObj.assets[selectedAsset]);
+						var gainedAsset = JSON.parse(JSON.stringify(scenarioObj.assets[selectedAsset]));
+						//add to player.fastTrackAssets 并计入现金流日
+						gainedAsset.id = APP.finance.newId();
+						player.fastTrackAssets.push(gainedAsset);
+						player.cashFlowDay += gainedAsset.cashFlow;
 					}
 					
 					if (scenarioObj.universal[selectedEvent].type ==  'asset loss'){
 						outcomeText = "Lose one business. After covering sunk costs with the cash from the deal, you come out even.";
+						if (player.fastTrackAssets.length > 0) {
+							var lostAssets = player.fastTrackAssets.slice().sort(function(a, b) {
+								return a.cashFlow - b.cashFlow;
+							});
+							var lostAsset = lostAssets[0];
+							player.cashFlowDay -= lostAsset.cashFlow;
+							var lostIdx = player.fastTrackAssets.indexOf(lostAsset);
+							if (lostIdx > -1) {
+								player.fastTrackAssets.splice(lostIdx, 1);
+							}
+						}
 					}
 					
 					if (scenarioObj.universal[selectedEvent].type ==  'asset loss, nothing'){
@@ -1229,12 +1282,6 @@ var FASTTRACK = {
             $("#ft-end-turn-btn").show();
         }
 
-        if (player.position == 2) {
-            $("#ft-finish-alert").show();
-        } else if (player.position !== (1 || 7 || 10 || 14 || 18 || 21 || 27 || 30 || 34 || 38)) {
-            $("#ft-finish-alert").show();
-        }
-
         //remove card highlight
         $("#turn-info").css("box-shadow", "0 0 2px #212121");
         $(".card-title").css("text-shadow", ".2px .2px .2px #7DCEA0");
@@ -1264,7 +1311,7 @@ var FASTTRACK = {
 			//add player to finished players array
 
 		document.getElementById("win-cash-amount").innerHTML = APP.display.numWithCommas(player.cash);
-		document.getElementById("win-income-amount").innerHTML = APP.display.numWithCommas(player.cashFlowDay + Math.round(APP.finance.getIncome(APP.currentPlayerArrPos())));
+		document.getElementById("win-income-amount").innerHTML = APP.display.numWithCommas(player.cashFlowDay);
 		if (player.realEstateAssets.length > 0) {
 			document.getElementById("win-asset-amount").innerHTML = APP.display.numWithCommas(player.realEstateAssets.length);
 

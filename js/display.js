@@ -1182,6 +1182,9 @@ APP.display = {
                     $("#offer-card").hide();
                     $("#done-btn").hide();
 
+                    // 记录被点击的金币条目，卖出时按它结算
+                    APP.currentSettlementIndex = parseInt(j, 10);
+
                     $("#settlement-card").show();
                     $("#confirm-settlement-btn").show();
                     $("#show-offer-btn").show();
@@ -1273,8 +1276,7 @@ APP.display = {
                     $("#sell-shares-form").show();
                     $("#sell-stock-btn").show();
 
-                    var idArr = rowId.split('');
-                    var curIndex = Number(idArr[6]);
+                    var curIndex = Number(rowId.replace(/\D/g, ""));
 
                     assetArr[curIndex].selected = true;
                     document.getElementById("share-cost-bought").innerHTML = String(assetArr[curIndex].price);

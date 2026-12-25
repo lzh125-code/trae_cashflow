@@ -71,6 +71,9 @@ var OPTIONS = {
 			document.getElementById("custom-game-indicator").innerText = "Custom";
 		}
 
+		var modeIndicator = document.getElementById("custom-game-indicator");
+		modeIndicator.dataset.mode = modeIndicator.innerText;
+
 		if (this.slider.value == 0) {
             OPTIONS.output.innerHTML = "None";
         } else if (this.slider.value == 1) {
@@ -291,8 +294,9 @@ var OPTIONS = {
 	},
 	selectGameMode: function() {
 		var title = document.getElementById("custom-game-indicator");
+		var currentMode = title.dataset.mode || title.innerText;
 		
-		if (title.innerText == "Custom"){	
+		if (currentMode == "Custom"){
 			//fast track mode
 			$(title).text("Fast");
 			
@@ -315,7 +319,7 @@ var OPTIONS = {
 			this.manualDice.checked = false;
 			
 			this.checkState();
-		} else if (title.innerText == "Fast"){
+		} else if (currentMode == "Fast"){
 			//hard mode
 			$(title).text("Hard");
 
@@ -338,7 +342,7 @@ var OPTIONS = {
 			this.manualDice.checked = false;
 			
 			this.checkState();
-		} else if (title.innerText == "Hard"){
+		} else if (currentMode == "Hard"){
 			$(title).text("Custom");
 			this.defaultOptions();
 		}

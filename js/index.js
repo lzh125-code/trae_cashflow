@@ -64,6 +64,20 @@ var APP = APP || {
             APP.display.renderBoard();
         });
 
+        // 为每位玩家注入 AI 开关
+        for (var ai = 1; ai <= 8; ai++) {
+            var nameInput = document.getElementById("player" + ai + "name");
+            if (nameInput && !document.getElementById("ai-player" + ai)) {
+                var aiLabel = document.createElement("label");
+                aiLabel.className = "player-options-checkbox";
+                aiLabel.title = "让电脑自动操作该玩家（除 1 号玩家外默认勾选）";
+                // 2 号及之后的玩家默认开启 AI，保证至少有一名 AI 陪玩
+                aiLabel.innerHTML =
+                    '<input id="ai-player' + ai + '" type="checkbox"' + (ai > 1 ? " checked" : "") + '><span class="player-input-checkmark">AI</span>';
+                nameInput.parentNode.insertBefore(aiLabel, nameInput.nextSibling);
+            }
+        }
+
         //APP.saveKey = Math.random().toString(36).substring(7);
     },
     setup: function(gameState) {
@@ -138,6 +152,10 @@ var APP = APP || {
                 playerObj.name = APP.name(i);
                 playerObj.color = playerColor;
     			
+    			// AI 标识
+                var aiCheckbox = document.getElementById("ai-player" + parseInt(i, 10));
+                playerObj.isAI = aiCheckbox ? aiCheckbox.checked : false;
+
     			// Add player object to array of players
                 APP.players.push(playerObj);
 
@@ -153,6 +171,34 @@ var APP = APP || {
                     );
                     APP.display.updatePlayerColor('table row', i)
 
+            }
+
+            // 规则：至少保留一名 AI 陪玩
+            var hasAI = APP.players.some(function(pl) { return pl.isAI; });
+            if (APP.players.length === 1) {
+                // 单人局：自动加入一名 AI 对手
+                var aiScenario = Math.floor(Math.random() * (APP.scenarioChoices.length - 1));
+                var aiPlayer = new APP.scenario(APP.scenarioChoices[aiScenario]);
+                aiPlayer.name = "AI 对手";
+                aiPlayer.color = APP.players[0].color === "Red" ? "Blue" : "Red";
+                aiPlayer.isAI = true;
+                APP.players.push(aiPlayer);
+                APP.pCount = 2;
+                APP.remainingPlayers = 2;
+                var listEl = document.getElementById("player-list-table");
+                listEl.insertAdjacentHTML(
+                    "beforeend",
+                    "<div class='table-row-player' id='table-row-player2'>" + aiPlayer.name + " </div>"
+                );
+                APP.display.updatePlayerColor('table row', 2);
+                APP.toast("已自动加入一名 AI 对手陪你玩", "info");
+            } else if (!hasAI) {
+                // 多人局：若玩家手动取消了所有 AI，则强制最后一位为 AI
+                APP.players[APP.players.length - 1].isAI = true;
+                var forcedCb = document.getElementById("ai-player" + APP.players.length);
+                if (forcedCb) {
+                    forcedCb.checked = true;
+                }
             }
 
             // Highlight first player
@@ -266,6 +312,69 @@ var APP = APP || {
 
         return dieTotal;
     },
+    // 中央骰子动画：翻滚约 0.9 秒后定格并显示点数，再执行 callback
+    animateDice: function(total, count, callback) {
+        var overlay = document.getElementById("dice-overlay");
+        var box = document.getElementById("dice-box");
+        var totalEl = document.getElementById("dice-total");
+        var faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+        if (!overlay || !box) {
+            callback();
+            return;
+        }
+        count = Math.max(1, count || 1);
+        box.innerHTML = "";
+        for (var i = 0; i < count; i++) {
+            var die = document.createElement("div");
+            die.className = "die";
+            die.textContent = faces[Math.floor(Math.random() * 6)];
+            box.appendChild(die);
+        }
+        totalEl.textContent = "";
+        overlay.classList.remove("settled");
+        overlay.classList.add("show", "rolling");
+
+        var rollTimer = setInterval(function() {
+            var dice = box.children;
+            for (var j = 0; j < dice.length; j++) {
+                dice[j].textContent = faces[Math.floor(Math.random() * 6)];
+            }
+        }, 75);
+
+        setTimeout(function() {
+            clearInterval(rollTimer);
+
+            // 计算每个骰子的最终点数，保证点数之和等于 total
+            var values = [];
+            if (count === 1) {
+                values.push(total);
+            } else {
+                var remaining = total;
+                for (var k = 0; k < count - 1; k++) {
+                    var rest = count - 1 - k;
+                    var minVal = Math.max(1, remaining - rest * 6);
+                    var maxVal = Math.min(6, remaining - rest);
+                    var v = Math.floor(Math.random() * (maxVal - minVal + 1)) + minVal;
+                    values.push(v);
+                    remaining -= v;
+                }
+                values.push(remaining);
+            }
+            for (var m = 0; m < box.children.length; m++) {
+                var val = values[m] || 1;
+                box.children[m].textContent = faces[Math.max(0, Math.min(5, val - 1))];
+            }
+
+            overlay.classList.remove("rolling");
+            overlay.classList.add("settled");
+            totalEl.textContent = "= " + total;
+
+            setTimeout(function() {
+                overlay.classList.remove("show", "settled");
+                callback();
+            }, 650);
+        }, 900);
+    },
     movePlayer: function(dieCount) {
         // Move player piece the amount of rolledDie
         var player = APP.currentPlayerArrPos();
@@ -276,56 +385,82 @@ var APP = APP || {
 		
 		if (OPTIONS.manualDice.checked == true){
 			//show dice input
-			dice = manualDice.value;
+			dice = Number(manualDice.value) || 1;
 		} else {
 			
 			dice = this.rollDie(dieCount);
 		}
 		
-        // show rolled dice info
+        // show rolled dice info and disable roll buttons during animation
         $("#roll-info-container").show();
-        $("#roll-info").text("Dice: " + String(dice));
+        $("#roll-btn, #roll2-btn, #ft-roll-btn, #ft-roll2-btn").prop("disabled", true);
 
-        var token = APP.display.tokens[player];
+        var targetPosition = (previousPosition + dice) % 24;
+        var self = this;
+        var step = 0;
 
-        // Remove old piece
-        var playerTokenEle = document.getElementById(
-            ("player" + parseInt(APP.currentPlayer, 10) + "-piece")
-        );
+        // 逐格跳动棋子，动画结束后再结算落点
+        var hop = function() {
+            if (step < dice) {
+                step++;
+                var pos = (previousPosition + step) % 24;
+                var tokenEl = document.getElementById("player" + parseInt(APP.currentPlayer, 10) + "-piece");
+                var squareEl = document.getElementById("tokenSection" + parseInt(pos, 10));
+                if (tokenEl && squareEl) {
+                    $(tokenEl).appendTo(squareEl);
+                    tokenEl.classList.remove("token-hopping");
+                    void tokenEl.offsetWidth;
+                    tokenEl.classList.add("token-hopping");
+                }
+                setTimeout(hop, 110);
+            } else {
+                $("#roll-info").removeClass("rolling").text("Dice: " + String(dice));
+                $("#roll-btn, #roll2-btn, #ft-roll-btn, #ft-roll2-btn").prop("disabled", false);
+                self.afterMove(previousPosition, targetPosition, dice);
+            }
+        };
 
-        playerTokenEle.remove();
-        // Update board position
-        this.updatePosition(dice);
-        // Add token to new section
-        var token = APP.display.tokens[player].ele;
-        var currentPosition = pObj.position;
-        var newSquare = document.getElementById(
-            "tokenSection" + parseInt(currentPosition, 10)
-        );
-        $(token).appendTo(newSquare);
+        // 先播放中央骰子翻滚动画，再逐格移动棋子
+        this.animateDice(dice, dieCount, function() {
+            $("#roll-info").text("Dice: " + String(dice));
+            APP.log("掷出 " + dice + " 点");
+            hop();
+        });
+    },
+    afterMove: function(previousPosition, currentPosition, dice) {
+        var player = APP.currentPlayerArrPos();
+        var pObj = APP.players[player];
+
+        // 更新位置到落点
+        pObj.position = currentPosition;
+
         // Color piece after move
         APP.display.colorGamePiece(APP.currentPlayer, pObj.color);
-        
-        // Add highlight to current player piece
-        //playerTokenEle.style.boxShadow = '5px 5px 1px yellow';
-        // Remove highlight from other pieces
-        for (var i = 1; i < this.pCount; i++){
-            var playerPiece = "player" + parseInt(i, 10) + "-piece";
-            if (i !== APP.currentPlayer){
-                //document.getElementById(playerPiece).style.boxShadow = '';
-            }
-        }
-        
+
         // When player lands on square load card
         APP.loadCard(currentPosition);
 
-        // If pass paycheck get payday - currently set to salary
-        if (previousPosition < 5 && currentPosition >= 5) {
-            pObj.cash += pObj.payday;
-        } else if (previousPosition < 13 && currentPosition >= 13) {
-            pObj.cash += pObj.payday;
-        } else if (previousPosition < 21 && currentPosition + dice >= 21) {
-            pObj.cash += pObj.payday;
+        // 经过或停留在工资日（5 / 13 / 21 格）时领取月现金流
+        var paydaySquares = [5, 13, 21];
+        var paydaysPassed = 0;
+        for (var p = 0; p < paydaySquares.length; p++) {
+            var sq = paydaySquares[p];
+            if (currentPosition >= previousPosition) {
+                if (sq > previousPosition && sq <= currentPosition) {
+                    paydaysPassed++;
+                }
+            } else {
+                // 本回合绕过棋盘一圈：大于原来的格位或小于等于新的格位都算经过
+                if (sq > previousPosition || sq <= currentPosition) {
+                    paydaysPassed++;
+                }
+            }
+        }
+        if (paydaysPassed > 0) {
+            var pay = pObj.payday * paydaysPassed;
+            pObj.cash += pay;
+            APP.toast(pObj.name + " 领取工资 +$" + APP.display.numWithCommas(pay), "info");
+            APP.log("经过工资日，领取 $" + APP.display.numWithCommas(pay), "good");
         }
 
         APP.finance.statement();
@@ -333,13 +468,8 @@ var APP = APP || {
     updatePosition: function(dice) {
         var p = APP.players[APP.currentPlayerArrPos()];
 
-        if (p.position + dice <= 23) {
-            p.position += dice;
-        } else {
-            var x = p.position + dice;
-            x -= 23;
-            p.position = x;
-        }
+        // 棋盘共 24 格（0-23），按 24 取模回绕
+        p.position = (p.position + dice) % 24;
     },
     nextTurn: function(gameState) {
         var player = APP.players[this.currentPlayerArrPos()];
@@ -444,6 +574,24 @@ var APP = APP || {
 
         document.getElementById("player-name").innerHTML = APP.players[APP.currentPlayerArrPos()]['name'];
         document.getElementById("ft-player-name").innerHTML = APP.players[APP.currentPlayerArrPos()]['name'];
+
+        if (APP.dreamPhase.dreamPhaseOn == false && gameState !== 'continued game') {
+            APP.showTurnBanner("轮到 " + player.name);
+        }
+
+        // 梦想阶段：AI 自动选梦想，并隐藏交易按钮
+        if (APP.dreamPhase.dreamPhaseOn == true) {
+            $("#trade-btn").hide();
+            if (player.isAI) {
+                setTimeout(function() {
+                    if (APP.dreamPhase.dreamPhaseOn == true) {
+                        $("#dream-choice-btn").click();
+                    }
+                }, 900);
+            }
+        } else {
+            $("#trade-btn").show();
+        }
         
         APP.turnCount++;
 
@@ -463,9 +611,8 @@ var APP = APP || {
 
         if (player.downsizedTurns != 0) {
             player.downsizedTurns--;
-            if (APP.pCount != 1) {
-                this.nextTurn();
-            }
+            // 单人模式同样跳过回合，不能因为只有一个人就免罚
+            this.nextTurn();
         }
     
         if (gameState !== 'continued game'){
@@ -591,12 +738,6 @@ var APP = APP || {
             text = "You already own one.";
         }
 
-        //if credit card
-        if (doodadName == "Buy Big Screen TV") {
-            player.creditDebt = 4000;
-            player.tvPayment = 120;
-        }
-
         //display doodad
         document.getElementById("doodad-title").innerHTML = doodadName;
         document.getElementById("doodad-text").innerHTML = text;
@@ -669,30 +810,24 @@ var APP = APP || {
                 }
                 break;
             case "3Br/2Ba+":
-                //add 50000 to 3br2ba costs
+                // 利率下降：持有的 3Br/2Ba 可按 原价+$50,000 卖出，先高亮供玩家选择
                 for (var i = 0; i < assetArr.length; i++) {
                     if (assetArr[i].landType == "3Br/2Ba") {
-                        assetArr[i].cost += 50000;
+                        assetArr[i].highlight = "on";
                     }
                 }
                 break;
             case "3Br/2Ba-":
-                //Remove 3br2ba and cashFlow
-
-                for (var i = 0; i < assetArr.length; i++) {
-
+                // 利率飙升：所有 3Br/2Ba 房产被银行法拍，失去对应现金流
+                for (var i = assetArr.length - 1; i >= 0; i--) {
                     if (assetArr[i].landType == "3Br/2Ba") {
-                        player.assetIncome -= assetArr[i].cashFlow;
-
-                        var index = assetArr.findIndex(x => x.landType == "3Br/2Ba");
-
-                        assetArr.splice(index, 1);
+                        assetArr.splice(i, 1);
                     }
                 }
                 break;
             case "limited":
-                for (var i = 0; i < assetArr.length; i++) {
-                    while (assetArr[i].landType == offerType) {
+                for (var i = assetArr.length - 1; i >= 0; i--) {
+                    if (assetArr[i].landType == offerType) {
                         var settlement = assetArr[i].cost * 2;
                         //highlight 						
                         $("#turn-info").css("box-shadow", ".2px .2px 3px 3px #0277BD");
@@ -705,14 +840,11 @@ var APP = APP || {
                         APP.currentSettlement = settlement;
                         APP.currentSettlementCashFlow = assetArr[i].cashFlow;
                         APP.currentSettlementId = assetArr[i].id;
-                        var id = APP.currentSettlementId;
 
                         player.cash += settlement;
-                        player.assetIncome -= assetArr[i].cashFlow;
 
                         //remove from array
-                        var index = assetArr.findIndex(x => x.id == id);
-                        assetArr.splice(index, 1);
+                        assetArr.splice(i, 1);
                     }
                 }
                 break;
@@ -767,19 +899,10 @@ var APP = APP || {
     getSettlement: function(row, debt) {
         var player = APP.players[APP.currentPlayerArrPos()];
         var currentId = row;
-		
-        currentId.split('');
-		
-        var index;
-		
-		if (currentId.length > 100){
-			index = Number(currentId[5] + currentId[6] + currentId[7]);
-		} else if (currentId.length > 10){
-			index = Number(currentId[5] + currentId[6]);
-		} else {
-			index = Number(currentId[5]);
-		}
-		
+
+        // 从行 id（如 asset12-row）中提取资产下标
+        var index = Number(String(currentId).replace(/\D/g, ""));
+
         this.currentSettlementIndex = index;
 
         if (debt === true) {
@@ -812,6 +935,12 @@ var APP = APP || {
                         player.realEstateAssets[index].mortgage;
                     APP.currentSettlementCashFlow = player.realEstateAssets[index].cashFlow;
                     break;
+                case "3Br/2Ba+":
+                    APP.currentSettlement =
+                        player.realEstateAssets[index].cost +
+                        APP.currentOffer.valueIncrease -
+                        player.realEstateAssets[index].mortgage;
+                    APP.currentSettlementCashFlow = player.realEstateAssets[index].cashFlow;
                     break;
                 default:
                     APP.currentSettlement = APP.currentOfferOffered - player.realEstateAssets[index].mortgage;
@@ -939,6 +1068,7 @@ var APP = APP || {
 		*/
 				
         if (player.payday < 0 && player.cash < 0) {
+			// payday 与 cash 同时为负才算资不抵债
 			player.debt = true;
 			
             //clear cards
@@ -975,7 +1105,7 @@ var APP = APP || {
 				
 				APP.finance.statement();				
             }
-        } else if (0 < (player.payday || player.cash)) {
+        } else if (player.payday >= 0 || player.cash >= 0) {
 			player.debt = false;
 			
 			if(APP.currentDeal == true) {
@@ -1060,9 +1190,13 @@ APP.finance = {
         // amount needed for fast track progress bar 
         this.progressBar();
 
-        var expenseBarEle = document.getElementById("income-expense-bar");
+        // 被动收入 >= 总支出时获得进入快车道的资格（用数据判断，不依赖进度条 DOM）
+        var canEnterFastTrack =
+            player.fastTrack == false &&
+            player.totalExpenses > 0 &&
+            player.passiveIncome >= player.totalExpenses;
 
-        if (expenseBarEle.style.width == "100%") {
+        if (canEnterFastTrack) {
             if (player.fastTrackOption == false) {
                 player.fastTrackOption = true;
 
@@ -1123,7 +1257,7 @@ APP.finance = {
         var width;
 
         if (player.fastTrack == true) {
-            width = 100 * (player.fastTrackIncome / player.winPay);
+            width = 100 * (player.cashFlowDay / player.winPay);
 
             if (width > 100) {
                 expenseBarEle.style.width = "100%";
@@ -1187,7 +1321,9 @@ APP.finance = {
             player.totalIncome = salary + /*player.assetIncome +*/ assetIncome + dividends;
             player.passiveIncome = assetIncome + dividends;
         } else {
-            player.totalIncome = player.cashFlowDay + fastTrackIncome;
+            // 快车道：cashFlowDay 已包含全部资产现金流，不再重复叠加
+            player.totalIncome = player.cashFlowDay;
+            player.fastTrackIncome = player.cashFlowDay;
         }
 
         return player.totalIncome;
@@ -1237,28 +1373,14 @@ APP.finance = {
         if (player.fastTrack == false) {
             player.payday = pay;
         } else {
-            player.payday = player.cashFlowDay + income;
+            // 快车道月现金流 = 当前现金流日（income 已是 cashFlowDay）
+            player.payday = player.cashFlowDay;
         }
     },
     getTaxes: function() {
-		//based on 2019 United States federal income tax brackets
+        // 与桌游一致：税额是职业卡上的固定支出，不随额外收入浮动
         var player = APP.players[APP.currentPlayerArrPos()];
-        var taxes = player.jobTitle[3];
-
-        if (6875 < player.totalIncome && player.totalIncome < 13084) {
-            taxes = player.totalIncome * .24;
-        } else if (13084 < player.totalIncome && player.totalIncome < 16667) {
-            taxes = player.totalIncome * .32;
-        } else if (16667 < player.totalIncome && player.totalIncome < 41667) {
-            taxes = player.totalIncome * .35;
-        } else if (41667 < player.totalIncome) {
-            taxes = player.totalIncome * .37;
-        } else {
-            taxes = player.totalIncome * .22;
-        }
-
-        player.jobTitle[3] = Math.round(taxes);
-        return Math.round(taxes);
+        return player.jobTitle[3];
     },
     getInsurance: function(player) {
         //player income 
@@ -1279,12 +1401,10 @@ APP.finance = {
 	payDoodad: function() {
         var player = APP.players[APP.currentPlayerArrPos()];
 
-        if (APP.currentDoodad.name == "New Boat") {
-            player.boatLoan = 17000;
-            player.boatPayment = 340;
-            APP.finishTurn();
-        } else if (APP.currentDoodad.cost <= player.cash) {
+        if (APP.currentDoodad.cost <= player.cash) {
             player.cash -= APP.currentDoodad.cost;
+            APP.toast("支出：" + APP.currentDoodad.name + " -$" + APP.display.numWithCommas(APP.currentDoodad.cost), "warn");
+            APP.log("支出 " + APP.currentDoodad.name + " $" + APP.display.numWithCommas(APP.currentDoodad.cost), "bad");
             APP.finishTurn();
         } else {
             this.loanOffer(APP.currentDoodad.cost);
@@ -1304,6 +1424,8 @@ APP.finance = {
             } else {
                 player.cash -= downsizedAmount;
                 player.downsizedTurns += 3;
+                APP.toast("失业！支付一个月总支出 $" + APP.display.numWithCommas(downsizedAmount) + "，停 3 回合", "warn");
+                APP.log("失业，支付 $" + APP.display.numWithCommas(downsizedAmount) + "，停 3 回合", "bad");
                 APP.finishTurn();
             }
         }
@@ -1326,6 +1448,8 @@ APP.finance = {
         if (dPlayer.cash >= donation) {
             dPlayer.cash = dPlayer.cash - donation;
             dPlayer.charityTurns += 3;
+            APP.toast("慈善捐款 $" + APP.display.numWithCommas(donation) + "，接下来 3 回合可掷 2 颗骰子", "info");
+            APP.log("慈善捐款 $" + APP.display.numWithCommas(donation), "good");
             if (dPlayer.fastTrack == true) {
                 FASTTRACK.finishTurn();
             } else {
@@ -1388,6 +1512,9 @@ APP.finance = {
 
         player.loans += loan;
         player.cash += loan;
+
+        APP.toast("向银行借款 $" + APP.display.numWithCommas(loan) + "（月供 $" + APP.display.numWithCommas(loan * 0.1) + "）", "info");
+        APP.log("借款 $" + APP.display.numWithCommas(loan), "");
 
         APP.finishTurn();
     },
@@ -1585,6 +1712,9 @@ APP.finance = {
             $("#buy-stock-btn").hide();
             $("#done-buy-sell-btn").hide();
             $("#done-btn").show();
+
+            APP.toast("买入 " + shares + " 股 " + stockObj.symbol + "，花费 $" + APP.display.numWithCommas(cost), "info");
+            APP.log("买入 " + shares + " 股 " + stockObj.symbol + "，花费 $" + APP.display.numWithCommas(cost), "good");
         } else {
             $("#show-stock-form-btn").hide();
             $("#show-stock-sell-form-btn").hide();
@@ -1618,7 +1748,6 @@ APP.finance = {
 
         var shares = Number(sellStockObj.shares);
         var price = Number(sellStockObj.price);
-        var re = price * shares;
         var index;
 
         for (var i = 0; i < arr.length; i++) {
@@ -1627,8 +1756,27 @@ APP.finance = {
             }
         }
 
+        // 没有选中可卖股票时直接返回，避免崩溃
+        if (index === undefined) {
+            return;
+        }
+
+        // 不能卖出超过持仓的股数
+        if (isNaN(shares) || shares < 1) {
+            shares = 1;
+        }
+        if (shares > arr[index].shares) {
+            shares = arr[index].shares;
+        }
+        document.getElementById("share-amt-input-sell").value = shares;
+
+        var re = price * shares;
+
         player.cash += re;
         arr[index].shares -= shares;
+
+        APP.toast("卖出 " + shares + " 股，入账 $" + APP.display.numWithCommas(re), "info");
+        APP.log("卖出 " + shares + " 股，入账 $" + APP.display.numWithCommas(re), "good");
 
         document.getElementById(
             "deal-stock-shares-owned"
@@ -1687,6 +1835,9 @@ APP.finance = {
 
             arr.push(JSON.parse(JSON.stringify(APP.currentDeal)));
 
+            APP.toast("买入房产：" + (APP.currentDeal.tag || APP.currentDeal.name) + "，月现金流 +$" + APP.display.numWithCommas(APP.currentDeal.cashFlow || 0), "info");
+            APP.log("买入 " + (APP.currentDeal.name || APP.currentDeal.tag) + "，首付 $" + APP.display.numWithCommas(downPayment), "good");
+
             APP.finishTurn();
         } else if (downPayment > player.cash) {
             this.loanOffer(downPayment);
@@ -1713,6 +1864,9 @@ APP.finance = {
                 arr.push(JSON.parse(JSON.stringify(APP.currentDeal)));
             }
 
+            APP.toast("买入金币：" + name, "info");
+            APP.log("买入 " + name + "，花费 $" + APP.display.numWithCommas(cost), "good");
+
             APP.finishTurn();
         } else {
             this.loanOffer(cost);
@@ -1735,6 +1889,9 @@ APP.finance = {
 
             arr.push(businessAsset);
 
+            APP.toast("买入企业：" + (businessAsset.tag || businessAsset.name), "info");
+            APP.log("买入企业 " + (businessAsset.name || businessAsset.tag) + "，首付 $" + APP.display.numWithCommas(downPayment), "good");
+
             APP.finishTurn();
         } else {
             this.loanOffer(downPayment);
@@ -1751,6 +1908,9 @@ APP.finance = {
             player.assetIncome -= APP.currentSettlementCashFlow;
 			
             assetArr.splice(APP.currentSettlementIndex, 1);
+
+            APP.toast("变卖资产，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "info");
+            APP.log("变卖资产抵债，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "good");
 
             $("#confirm-settlement-btn").hide();
 			
@@ -1778,12 +1938,16 @@ APP.finance = {
             $("#show-offer-btn").hide();
 
             if (APP.currentOffer.type && (APP.currentOffer.type == "Krugerrands" || APP.currentOffer.type == "1500's Spanish")) {
-                var type = APP.currentOffer.type;
-                var index = assetArr.findIndex(x => x.name == type);
+                var index = APP.currentSettlementIndex;
 
                 player.cash += APP.settlementOffer;
 
-                coinArr.splice(index, 1);
+                if (index !== undefined && coinArr[index]) {
+                    coinArr.splice(index, 1);
+                }
+
+                APP.toast("卖出金币，入账 $" + APP.display.numWithCommas(APP.settlementOffer), "info");
+                APP.log("卖出金币，入账 $" + APP.display.numWithCommas(APP.settlementOffer), "good");
             } else
 
             /*if (APP.currentOffer.type == ("4-plex" || "8-plex"
@@ -1793,6 +1957,9 @@ APP.finance = {
                 player.assetIncome -= APP.currentSettlementCashFlow;
 
                 assetArr.splice(APP.currentSettlementIndex, 1);
+
+                APP.toast("卖出房产，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "info");
+                APP.log("卖出房产，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "good");
             }
 			
 			if (APP.currentOffer) {
@@ -1827,7 +1994,7 @@ APP.finance = {
 		$("#loan-offered-text").show();
 
 		//remove card title color
-		if (player.position === 2 % 0 || player.position === 0) {
+		if (player.position === 0) {
 			$(".card-title").css("color", "#4E342E");
 		}
 
@@ -1835,7 +2002,7 @@ APP.finance = {
 		document.getElementById("loan-offer-monthly-payment").innerHTML =
 			loan * 0.1;
 
-		if (player.position == (1 || 9 || 17)) {
+		if ([1, 9, 17].indexOf(player.position) > -1) {
 			$("#no-loan-btn").hide();
 		} else {
 			$("#no-loan-btn").show();
@@ -2194,6 +2361,9 @@ APP.loadCard = function(boardPosition) {
             playerObj.childExpense = childCost;
             document.getElementById("expenses-child").innerHTML = APP.display.numWithCommas(playerObj.childExpense);
 
+            APP.toast("家庭添丁！新增月支出 +$" + APP.display.numWithCommas(expense), "warn");
+            APP.log("生了孩子，月支出增加 $" + APP.display.numWithCommas(expense), "bad");
+
             APP.finance.statement(APP.currentPlayerArrPos());
         }
 
@@ -2225,6 +2395,14 @@ APP.loadCard = function(boardPosition) {
                 playerObj.downsizedTurns += 3;
             }
         }
+
+        // 卡片弹出动画
+        var turnInfoEl = document.getElementById("turn-info");
+        if (turnInfoEl) {
+            turnInfoEl.classList.remove("card-pop");
+            void turnInfoEl.offsetWidth;
+            turnInfoEl.classList.add("card-pop");
+        }
     }
 };
 
@@ -2246,6 +2424,16 @@ APP.dreamPhase = {
         $("#job-text").show();
 
         this.showStartScenario(0);
+
+        // 第一位玩家若为 AI，自动选择梦想
+        var firstPlayer = APP.players ? APP.players[APP.currentPlayerArrPos()] : null;
+        if (firstPlayer && firstPlayer.isAI) {
+            setTimeout(function() {
+                if (APP.dreamPhase.dreamPhaseOn == true) {
+                    $("#dream-choice-btn").click();
+                }
+            }, 900);
+        }
     },
     showStartScenario: function(player) {
         var player = APP.players[APP.currentPlayerArrPos()];
@@ -2295,6 +2483,7 @@ APP.dreamPhase = {
         //save dream
         var chosenDream = this.dreams[this.dreamArrPos];
         APP.players[APP.currentPlayerArrPos()].dream = chosenDream;
+        APP.players[APP.currentPlayerArrPos()].dreamCost = this.dreamCosts[this.dreamArrPos];
         //start race phase once last player has dream
         if (APP.currentPlayer == APP.pCount) {
             this.endDreamPhase();
@@ -2314,6 +2503,12 @@ APP.dreamPhase = {
         APP.dreamPhase.dreamPhaseOn = false;
         $("#job-text").show();
         $("#finance-box").show();
+
+        // 首次游戏自动弹出玩法教程
+        if (!localStorage.getItem("cf_tutorial_seen")) {
+            localStorage.setItem("cf_tutorial_seen", "1");
+            APP.tutorial.open();
+        }
     },
     dreams: [
         "STOCK MARKET FOR KIDS",
@@ -2339,6 +2534,32 @@ APP.dreamPhase = {
         "BUY A FOREST",
         "PRO TEAM BOX SEATS",
         "ANCIENT ASIAN CITIES"
+    ],
+    // 每个梦想对应的固定花费（与 dreams 数组顺序一一对应）
+    dreamCosts: [
+        75000,
+        150000,
+        125000,
+        100000,
+        175000,
+        100000,
+        100000,
+        75000,
+        50000,
+        150000,
+        125000,
+        100000,
+        175000,
+        150000,
+        75000,
+        125000,
+        100000,
+        100000,
+        75000,
+        75000,
+        125000,
+        75000,
+        150000
     ],
     dreamDescriptions: [
         "Fund a business and investment school for young capitalists, teaching the the basics of business. School includes a mini stock exchange run by the students.",
@@ -2455,6 +2676,13 @@ $(document).ready(function() {
 
     // init game
     APP.initGame();
+
+    // 响应式布局
+    APP.applyResponsiveLayout();
+    window.addEventListener("resize", APP.applyResponsiveLayout);
+
+    // 启动 AI 调度（仅当当前玩家被标记为 AI 时才会行动）
+    APP.ai.start();
 
     $("#menu-new-game-btn").on("click", function() {
 		//new game
@@ -2608,3 +2836,456 @@ if (localStorage.getItem("saveState")) {
     $("#delete-save").css("display", "none");
     $("#start-game").css("padding", "6% 33.5%");
 }
+
+// ===== 轻量 UI 反馈工具：toast 提示、回合横幅、游戏日志 =====
+APP.toast = function(message, type) {
+    var container = document.getElementById("toast-container");
+    if (!container) {
+        return;
+    }
+    var el = document.createElement("div");
+    el.className = "toast" + (type ? " toast-" + type : "");
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(function() {
+        el.classList.add("fade-out");
+        setTimeout(function() {
+            if (el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+        }, 400);
+    }, 2400);
+};
+
+APP.showTurnBanner = function(text) {
+    var banner = document.getElementById("turn-banner");
+    if (!banner) {
+        return;
+    }
+    banner.textContent = text;
+    banner.classList.add("show");
+    clearTimeout(APP._bannerTimer);
+    APP._bannerTimer = setTimeout(function() {
+        banner.classList.remove("show");
+    }, 1400);
+};
+
+APP.log = function(message, type) {
+    var logEl = document.getElementById("game-log");
+    if (!logEl) {
+        return;
+    }
+    var current = APP.players ? APP.players[APP.currentPlayerArrPos()] : null;
+    var who = current && current.name ? current.name : "";
+    var entry = document.createElement("div");
+    entry.className = "game-log-entry" + (type ? " log-" + type : "");
+    var label = document.createElement("span");
+    label.className = "game-log-turn";
+    label.textContent = "[" + (APP.turnCount || 0) + "] " + who;
+    entry.appendChild(label);
+    entry.appendChild(document.createTextNode(message));
+    logEl.appendChild(entry);
+    logEl.scrollTop = logEl.scrollHeight;
+    // 只保留最近 60 条
+    while (logEl.children.length > 60) {
+        logEl.removeChild(logEl.firstChild);
+    }
+};
+
+// ===== 响应式：窄屏时按比例缩放棋盘，并把报表堆叠到下方 =====
+APP.applyResponsiveLayout = function() {
+    var container = document.getElementById("game-container");
+    var finance = document.getElementById("finance-box");
+    if (!container || !finance) {
+        return;
+    }
+    var w = window.innerWidth || document.documentElement.clientWidth;
+    if (w < 1340) {
+        var scale = Math.max(0.32, Math.min(1, (w - 12) / 1105));
+        container.style.zoom = scale;
+        finance.style.zoom = 1;
+        finance.style.width = Math.max(280, Math.round(1085 * scale)) + "px";
+        finance.style.maxWidth = "96vw";
+        finance.style.height = "auto";
+        finance.style.maxHeight = "none";
+        finance.style.float = "none";
+    } else {
+        container.style.zoom = 1;
+        finance.style.zoom = 1;
+        finance.style.width = "";
+        finance.style.maxWidth = "";
+        finance.style.height = "";
+        finance.style.maxHeight = "";
+        finance.style.float = "";
+    }
+};
+
+// ===== 玩法教程 =====
+APP.tutorial = {
+    open: function() {
+        $("#tutorial-modal").show();
+    },
+    close: function() {
+        $("#tutorial-modal").hide();
+    }
+};
+
+// ===== 玩家间交易（热座 / AI 均可参与） =====
+APP.trade = {
+    pending: null,
+    open: function() {
+        var player = APP.players[APP.currentPlayerArrPos()];
+        if (!player || APP.dreamPhase.dreamPhaseOn) {
+            return;
+        }
+        if (player.fastTrack) {
+            APP.toast("快车道不支持玩家间交易", "warn");
+            return;
+        }
+        var others = [];
+        for (var i = 0; i < APP.players.length; i++) {
+            if (i !== APP.currentPlayerArrPos() && !APP.players[i].fastTrack) {
+                others.push({ index: i, player: APP.players[i] });
+            }
+        }
+        if (others.length === 0) {
+            APP.toast("没有其他玩家可以交易", "warn");
+            return;
+        }
+
+        var assets = [];
+        var re = player.realEstateAssets;
+        for (var j = 0; j < re.length; j++) {
+            assets.push({
+                key: "realEstateAssets",
+                idx: j,
+                label: (re[j].name || re[j].tag || "房产") + "（CF $" + APP.display.numWithCommas(re[j].cashFlow || 0) + "）"
+            });
+        }
+        var bu = player.businessAssets;
+        for (var k = 0; k < bu.length; k++) {
+            assets.push({
+                key: "businessAssets",
+                idx: k,
+                label: (bu[k].name || bu[k].tag || "企业") + "（CF $" + APP.display.numWithCommas(bu[k].cashFlow || 0) + "）"
+            });
+        }
+        if (assets.length === 0) {
+            APP.toast("你没有可交易的房产或企业", "warn");
+            return;
+        }
+        this._assets = assets;
+
+        var assetSel = document.getElementById("trade-asset-select");
+        assetSel.innerHTML = "";
+        assets.forEach(function(a, idx) {
+            var opt = document.createElement("option");
+            opt.value = idx;
+            opt.textContent = a.label;
+            assetSel.appendChild(opt);
+        });
+
+        var targetSel = document.getElementById("trade-target-select");
+        targetSel.innerHTML = "";
+        others.forEach(function(o) {
+            var opt = document.createElement("option");
+            opt.value = o.index;
+            opt.textContent = o.player.name + (o.player.isAI ? " (AI)" : "");
+            targetSel.appendChild(opt);
+        });
+
+        document.getElementById("trade-from-name").textContent = player.name;
+        document.getElementById("trade-step-offer").style.display = "";
+        document.getElementById("trade-step-respond").style.display = "none";
+        $("#trade-modal").show();
+    },
+    send: function() {
+        var playerIdx = APP.currentPlayerArrPos();
+        var player = APP.players[playerIdx];
+        var assetIdx = Number(document.getElementById("trade-asset-select").value);
+        var targetIdx = Number(document.getElementById("trade-target-select").value);
+        var price = Number(document.getElementById("trade-price-input").value) || 0;
+        var info = this._assets[assetIdx];
+        var asset = info ? player[info.key][info.idx] : null;
+        if (!asset) {
+            return;
+        }
+        this.pending = {
+            from: playerIdx,
+            to: targetIdx,
+            assetKey: info.key,
+            assetIdx: info.idx,
+            price: price,
+            label: info.label
+        };
+
+        document.getElementById("trade-step-offer").style.display = "none";
+        document.getElementById("trade-step-respond").style.display = "";
+        document.getElementById("trade-respond-text").innerHTML =
+            "<b>" + APP.players[targetIdx].name + "</b>，是否接受 <b>" + player.name +
+            "</b> 的报价：以 <b>$" + APP.display.numWithCommas(price) + "</b> 购买 <b>" + info.label + "</b>？";
+
+        var target = APP.players[targetIdx];
+        if (target.isAI) {
+            var accept = APP.ai.evaluateTrade(target, asset, price);
+            setTimeout(function() {
+                APP.trade.respond(accept);
+            }, 800);
+        }
+    },
+    respond: function(accept) {
+        var p = this.pending;
+        if (!p) {
+            this.close();
+            return;
+        }
+        var from = APP.players[p.from];
+        var to = APP.players[p.to];
+        if (accept) {
+            if (to.cash < p.price) {
+                APP.toast(to.name + " 现金不足，交易取消", "warn");
+                this.close();
+                return;
+            }
+            var asset = from[p.assetKey].splice(p.assetIdx, 1)[0];
+            to.cash -= p.price;
+            from.cash += p.price;
+            to[p.assetKey].push(asset);
+            APP.toast("交易成交：" + from.name + " 以 $" + APP.display.numWithCommas(p.price) + " 把 " + p.label + " 卖给 " + to.name, "info");
+            APP.log("与 " + to.name + " 交易：" + p.label + " 成交价 $" + APP.display.numWithCommas(p.price), "good");
+        } else {
+            APP.toast(to.name + " 拒绝了交易", "warn");
+            APP.log("交易被 " + to.name + " 拒绝", "");
+        }
+        APP.finance.statement();
+        this.close();
+    },
+    close: function() {
+        this.pending = null;
+        $("#trade-modal").hide();
+    }
+};
+
+// ===== 简易 AI 玩家：复用同一套界面按钮自动操作 =====
+APP.ai = {
+    pendingShares: 0,
+    lastAction: 0,
+    tickTimer: null,
+    start: function() {
+        if (this.tickTimer) {
+            return;
+        }
+        var self = this;
+        this.tickTimer = setInterval(function() {
+            self.tick();
+        }, 500);
+    },
+    currentIsAI: function() {
+        if (!APP.players || !APP.players.length) {
+            return false;
+        }
+        var p = APP.players[APP.currentPlayerArrPos()];
+        return !!(p && p.isAI);
+    },
+    click: function(selector) {
+        var el = $(selector);
+        if (el.length && el.is(":visible") && !el.prop("disabled")) {
+            el.click();
+            this.lastAction = Date.now();
+            return true;
+        }
+        return false;
+    },
+    tick: function() {
+        if (APP.dreamPhase && APP.dreamPhase.dreamPhaseOn) {
+            return;
+        }
+        if ($("#trade-modal").is(":visible") || $("#tutorial-modal").is(":visible")) {
+            return;
+        }
+        if (!this.currentIsAI()) {
+            return;
+        }
+        if (Date.now() - this.lastAction < 700) {
+            return;
+        }
+        var p = APP.players[APP.currentPlayerArrPos()];
+
+        // 1. 缺钱被要求借款：支出/失业类强制借款，其余放弃
+        if (this.click("#borrow-doodad-loan-btn")) {
+            return;
+        }
+        if ($("#borrow-offer-loan-btn").is(":visible")) {
+            if ($("#no-loan-btn").is(":visible")) {
+                if ([1, 9, 17, 19].indexOf(p.position) > -1) {
+                    if (this.click("#borrow-offer-loan-btn")) {
+                        return;
+                    }
+                }
+                if (this.click("#no-loan-btn")) {
+                    return;
+                }
+            } else {
+                // 必须支付（失业/支出），只能借款
+                if (this.click("#borrow-offer-loan-btn")) {
+                    return;
+                }
+            }
+        }
+
+        // 2. 股票买入表单已打开：填入计划股数并买入
+        if ($("#buy-stock-btn").is(":visible")) {
+            var input = document.getElementById("share-amt-input");
+            if (input && this.pendingShares > 0) {
+                input.value = this.pendingShares;
+                this.pendingShares = 0;
+                if (this.click("#buy-stock-btn")) {
+                    return;
+                }
+            } else {
+                this.pendingShares = 0;
+                if (this.click("#done-btn")) {
+                    return;
+                }
+            }
+        }
+
+        // 3. 机会卡选择：现金充裕时才选大买卖
+        if ($("#small-deal-btn").is(":visible") || $("#big-deal-btn").is(":visible")) {
+            if (p.cash >= 20000 && this.click("#big-deal-btn")) {
+                return;
+            }
+            if (this.click("#small-deal-btn")) {
+                return;
+            }
+        }
+
+        // 4. 买入决策：只买正现金流且首付回报率 >= 12% 的资产
+        if ($("#buy-real-estate-btn").is(":visible") || $("#buy-business-btn").is(":visible") || $("#buy-coin-btn").is(":visible")) {
+            var deal = APP.currentDeal || {};
+            var ok = false;
+            if ($("#buy-coin-btn").is(":visible")) {
+                ok = (Number(deal.cost) || Infinity) <= p.cash * 0.5;
+            } else {
+                var down = Number(deal.downPayment) || 0;
+                var cf = Number(deal.cashFlow) || 0;
+                ok = down > 0 && down <= p.cash - 300 && cf > 0 && (cf * 12 / down) >= 0.12;
+            }
+            if (ok) {
+                if (this.click("#buy-real-estate-btn") || this.click("#buy-business-btn") || this.click("#buy-coin-btn")) {
+                    return;
+                }
+            }
+            if (this.click("#pass-btn")) {
+                return;
+            }
+        }
+
+        // 5. 股票 / 基金 / 存单：低价才买
+        if ($("#show-stock-form-btn").is(":visible")) {
+            var sd = APP.currentDeal || {};
+            var price = Number(sd.price) || 0;
+            var maxPrice = 0;
+            if (sd.range) {
+                var parts = String(sd.range).replace(/[^0-9\-]/g, "").split("-");
+                maxPrice = Number(parts[1] || parts[0]) || 0;
+            }
+            var wantShares = 0;
+            if (price > 0) {
+                if (sd.type === "Certificate of Deposit") {
+                    wantShares = price <= p.cash * 0.6 ? 1 : 0;
+                } else if (maxPrice === 0 || price <= maxPrice * 0.55) {
+                    wantShares = Math.floor((p.cash * 0.35) / price);
+                }
+            }
+            if (wantShares > 0) {
+                this.pendingShares = wantShares;
+                this.click("#show-stock-form-btn");
+                return;
+            }
+            if (this.click("#done-btn")) {
+                return;
+            }
+        }
+
+        // 6. 支出 / 失业 / 财产损失
+        if (this.click("#doodad-pay-button")) {
+            return;
+        }
+        if (this.click("#ds-pay-button")) {
+            return;
+        }
+        if (this.click("#pd-pay-button")) {
+            return;
+        }
+
+        // 7. 慈善：不捐
+        if ($("#charity-donate-btn").is(":visible")) {
+            if (this.click("#pass-btn")) {
+                return;
+            }
+        }
+
+        // 8. 快车道
+        if (this.click("#ft-enter-btn")) {
+            return;
+        }
+        if ($("#ft-opp-buy-btn").is(":visible")) {
+            var sq = FASTTRACK.square["square" + p.position];
+            if (sq && sq.cost <= p.cash - 1000 && sq.cashFlow > 0) {
+                if (this.click("#ft-opp-buy-btn")) {
+                    return;
+                }
+            }
+            if (this.click("#ft-pass-btn")) {
+                return;
+            }
+        }
+        if (this.click("#ft-opp-roll-btn")) {
+            return;
+        }
+        if (this.click("#ft-doodad-roll-btn")) {
+            return;
+        }
+        if (this.click("#ft-dream-roll-btn")) {
+            return;
+        }
+        if (this.click("#ft-win-continue-btn")) {
+            return;
+        }
+        if (this.click("#ft-end-turn-btn")) {
+            return;
+        }
+
+        // 9. 其余卡片直接结束 / 结束回合
+        if (this.click("#end-turn-btn")) {
+            return;
+        }
+        if (this.click("#done-btn")) {
+            return;
+        }
+
+        // 10. 回合开始：掷骰子
+        if ($("#turn-instructions").is(":visible")) {
+            if (this.click("#roll-btn")) {
+                return;
+            }
+        }
+        if ($("#ft-turn-instructions").is(":visible")) {
+            if (this.click("#ft-roll-btn")) {
+                return;
+            }
+        }
+    },
+    evaluateTrade: function(target, asset, price) {
+        if (price > target.cash - 200) {
+            return false;
+        }
+        var cf = Number(asset.cashFlow) || 0;
+        if (cf <= 0) {
+            return false;
+        }
+        var fair = cf * 12 * 8;
+        return price <= fair;
+    }
+};

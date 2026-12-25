@@ -717,7 +717,7 @@ APP.cards = {
             description: "Professional person urgently needs cash to save partnership. 8-plex sale to raise capital, good opportunity for right person.",
             rule: "Use this yourself or sell to another player. 64% ROI, may sell for $200,000 to $280,000.",
             roi: 0.64,
-            cost: 16000,
+            cost: 160000,
             downPayment: 32000,
             mortgage: 128000,
             cashFlow: 1700,
@@ -1265,7 +1265,7 @@ APP.cards = {
             description: "Buyer offers $45,000 per unit for all units in apartment houses of any size. Has own financing. [His 1031 tax deferred exchange time is running out.]",
             rule1: "Everyone may sell at this price.",
             rule2: "If you sell, pay off the related mortgage and give up the cash flow you currently receive on this property.",
-            offerPerUnit: 40000,
+            offerPerUnit: 45000,
             lowestUnit: 0,
             type: "apartment"
         },
@@ -1290,7 +1290,7 @@ APP.cards = {
             description: "You are offered $110,000 for a 3/2 rental house. Buyer has own financing.",
             rule1: "Everyone may sell at this price",
             rule2: "If you sell, pay off the related mortgage and give up the cash flow you currently receive on this property.",
-            offer: 115000,
+            offer: 110000,
             type: "3Br/2Ba"
         },
         offer7: {
@@ -1599,25 +1599,15 @@ APP.cards = {
             rule2: "If you sell, pay off the related mortgage and give up the cash flow you currently receive on this property.",
             offer: 1800000,
             type: "5Br/4Ba"
-        }
-        /*, 
-        offer46: {
-            name: "Mansion Buyer",
-            description: "You are offered $15,500,000 for a mansion. Buyer has own financing.",
-            rule1: "Everyone may sell at this price",
-            rule2: "If you sell, pay off the related mortgage and give up the cash flow you currently receive on this property.",
-            offer: 15000000,
-            type: "Mansion"
-        }
-        , offer37: {
-             name: "Inflation Hits!",
-             description: "Infaltion goes to 10%. Interest rates climb to 20% on home loans.",
-             rule1: "All 3Br/2Ba rental houses that you (no  other players) own are now in foreclosure. You financed with variable rate mortgages. You must give your 3Br/2Ba house(s) back to the bank. You lose your cash flow from the properties.",
-             rule2: "",
-             cashFlow: 0,
-             type: "3Br/2Ba-"
-         },
-
+        },
+        offer37: {
+            name: "Inflation Hits!",
+            description: "Infaltion goes to 10%. Interest rates climb to 20% on home loans.",
+            rule1: "All 3Br/2Ba rental houses that you (no  other players) own are now in foreclosure. You financed with variable rate mortgages. You must give your 3Br/2Ba house(s) back to the bank. You lose your cash flow from the properties.",
+            rule2: "",
+            cashFlow: 0,
+            type: "3Br/2Ba-"
+        },
         offer39: {
             name: "Interest Rates Drop!",
             description: "Interest rates on home loans drop to 5%.",
@@ -1625,7 +1615,7 @@ APP.cards = {
             rule2: "If you sell, pay off the mortgage and give up the cash flow you currently receive on each property.",
             valueIncrease: 50000,
             type: "3Br/2Ba+"
-        },*/
+        }
     },
     doodad: {
 		doodad1: {
