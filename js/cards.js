@@ -674,7 +674,7 @@ APP.cards = {
         realEstateB2: {
             name: "House for Sale - 3 Br/2 Ba",
             type: "Real Estate",
-            decription: "Divorce leads to sale of this 3/2 house in an area full of owner occupied homes. Has been on the market 5 months.",
+            description: "Divorce leads to sale of this 3/2 house in an area full of owner occupied homes. Has been on the market 5 months.",
             rule: "Use this yourself or sell to another player. 30% ROI, may sell for $65,000 to $135,000.",
             roi: 0.3,
             cost: 70000,
@@ -905,7 +905,7 @@ APP.cards = {
             type: "Real Estate",
             description: "Nice 3/2 house with in ground pool and full appliances available in upper middle class area. Good schools.",
             rule: "Use this yourself or sell to another player. -6% ROI, may sell for $65,000 to $150,000.",
-            roi: -0.12,
+            roi: -0.06,
             cost: 125000,
             mortgage: 105000,
             downPayment: 20000,
@@ -925,8 +925,7 @@ APP.cards = {
             cashFlow: 3400,
             units: 48,
             tag: "2x 24u",
-            landType: "apartment",
-            units: 48
+            landType: "apartment"
         },
         realEstateB21: {
             name: "Car Wash for Sale",
@@ -1072,7 +1071,7 @@ APP.cards = {
             rule: "Use this yourself or sell to another player. 40% ROI, may sell for $65,000 to $135,000.",
             roi: 0.4,
             cost: 67000,
-            mortgage: 551000,
+            mortgage: 55000,
             downPayment: 12000,
             cashFlow: 400,
             tag: "3Br/2Ba",

@@ -292,6 +292,16 @@ APP.i18n = (function() {
 
     return {
         t: translateSource,
+        // 显式词条表驱动：按语义键渲染中/英文展示文本（委托 js/core/i18n.js 纯函数）
+        // 例如 msg('log.buyStock', { shares: 10, symbol: 'MYT4U', cost: 400 })
+        msg: function(key, params) {
+            return CASHFLOW_CORE.i18n.t(key, params, locale);
+        },
+        // 注册语义键词条（en/zh 双向），供跨端复用
+        addKeyed: function(enMap, zhMap) {
+            CASHFLOW_CORE.i18n.addEntries('en', enMap || {});
+            CASHFLOW_CORE.i18n.addEntries('zh', zhMap || {});
+        },
         add: function(translations) {
             Object.assign(dictionary, translations);
         },

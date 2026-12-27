@@ -1,0 +1,1344 @@
+/* Step 4a dashboard shell. All selectors are scoped to the mounted body class. */
+:root {
+    --cf-bg-deep: #120d24;
+    --cf-bg-indigo: #292052;
+    --cf-gold: #d8b45a;
+    --cf-gold-soft: rgba(216, 180, 90, .38);
+    --cf-radius-lg: 16px;
+    --cf-radius-md: 10px;
+    --cf-shadow: 0 18px 50px rgba(4, 2, 12, .38);
+    --cf-glow-opacity: .42;
+    --cf-paper: #f2e7cf;
+    --cf-paper-raised: #fbf4e4;
+    --cf-line: rgba(91, 66, 38, .22);
+    --cf-text: #33271d;
+    --cf-muted: #74624e;
+    --cf-income: #247447;
+    --cf-expense: #a13e38;
+    --cf-positive: #197a4b;
+    --cf-negative: #b42318;
+    --cf-tabular: tabular-nums;
+    --cf-touch-min: 44px;
+    --cf-safe-top: env(safe-area-inset-top, 0px);
+    --cf-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+body.cf-dashboard-on {
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+    background:
+        radial-gradient(circle at 15% 0%, rgba(103, 76, 168, .34), transparent 38%),
+        radial-gradient(circle at 90% 100%, rgba(74, 54, 126, .28), transparent 42%),
+        linear-gradient(145deg, var(--cf-bg-deep), var(--cf-bg-indigo) 58%, #17102d);
+    background-attachment: fixed;
+}
+
+body.cf-dashboard-on #window {
+    width: 100%;
+    max-width: 1680px;
+    margin: 0 auto;
+    background: transparent;
+}
+
+body.cf-dashboard-on #game-area.cf-shell {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(220px, .85fr) minmax(340px, 1.5fr) minmax(220px, .8fr);
+    grid-template-areas:
+        "top top top"
+        "players players ring"
+        "finance stage log"
+        "assets stage log";
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    align-items: stretch;
+    gap: 12px;
+    box-sizing: border-box;
+    width: calc(100% - 24px);
+    max-width: 1640px;
+    height: calc(100vh - 24px);
+    min-height: 680px;
+    min-width: 0;
+    margin: 12px auto;
+    padding: 14px;
+    border: 1px solid var(--cf-gold);
+    border-radius: calc(var(--cf-radius-lg) + 4px);
+    background: linear-gradient(160deg, rgba(39, 29, 76, .96), rgba(17, 12, 34, .97));
+    box-shadow: var(--cf-shadow), inset 0 0 0 1px rgba(255, 235, 177, .08);
+}
+
+body.cf-dashboard-on #game-area.cf-shell::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -1px;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: var(--cf-glow-opacity);
+    background: radial-gradient(circle at 50% -10%, rgba(231, 195, 105, .32), transparent 55%);
+    transition: opacity .2s ease;
+}
+
+body.cf-dashboard-on #game-area.cf-shell.cf-no-glow {
+    --cf-glow-opacity: 0;
+    box-shadow: 0 8px 24px rgba(4, 2, 12, .28);
+}
+
+body.cf-dashboard-on .cf-shell > *,
+body.cf-dashboard-on .cf-panel > *,
+body.cf-dashboard-on .cf-stage-art > * {
+    min-width: 0;
+}
+
+body.cf-dashboard-on .cf-topbar {
+    grid-area: top;
+    display: grid;
+    grid-template-columns: minmax(210px, 1fr) auto minmax(190px, 1fr);
+    align-items: center;
+    gap: 10px 16px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--cf-gold-soft);
+    color: #f6edda;
+}
+
+body.cf-dashboard-on .cf-brand {
+    min-width: 0;
+}
+
+body.cf-dashboard-on .cf-brand-title {
+    color: var(--cf-gold);
+    font-family: "Montserrat", "Roboto", "Microsoft YaHei", sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on .cf-brand-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 4px;
+    color: #cfc5df;
+    font-size: 12px;
+}
+
+body.cf-dashboard-on .cf-job {
+    overflow-wrap: anywhere;
+}
+
+body.cf-dashboard-on .cf-menu-mount {
+    justify-self: center;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+body.cf-dashboard-on #game-menu {
+    margin: 0;
+    padding: 0;
+    color: #e8dcc2;
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on #turn-info-- {
+    display: none !important;
+}
+
+body.cf-dashboard-on .menu-btn,
+body.cf-dashboard-on .cf-top-button {
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--cf-gold-soft);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .06);
+    color: #f3e8cf;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+body.cf-dashboard-on .menu-btn:hover,
+body.cf-dashboard-on .cf-top-button:hover {
+    border-color: var(--cf-gold);
+    background: rgba(216, 180, 90, .16);
+}
+
+body.cf-dashboard-on #language-toggle,
+body.cf-dashboard-on #help-btn {
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    z-index: auto;
+    min-width: 44px;
+    margin: 0;
+    box-shadow: none;
+}
+
+body.cf-dashboard-on .cf-top-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+body.cf-dashboard-on .cf-window-decorations {
+    display: flex;
+    gap: 5px;
+    margin-left: 6px;
+}
+
+body.cf-dashboard-on .cf-window-decorations span {
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--cf-gold);
+    border-radius: 50%;
+    background: rgba(216, 180, 90, .22);
+}
+
+body.cf-dashboard-on .cf-kpi-bar {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-paper {
+    border: 1px solid var(--cf-gold-soft);
+    border-radius: var(--cf-radius-md);
+    background:
+        linear-gradient(135deg, rgba(255, 255, 255, .28), transparent 45%),
+        var(--cf-paper);
+    color: var(--cf-text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 5px 16px rgba(5, 3, 15, .16);
+}
+
+body.cf-dashboard-on .cf-panel {
+    box-sizing: border-box;
+    padding: 10px;
+    min-height: 0;
+    overflow: hidden;
+}
+
+body.cf-dashboard-on .cf-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--cf-gold-soft);
+}
+
+body.cf-dashboard-on .cf-panel-heading h2 {
+    margin: 0;
+    color: #4b3522;
+    font-family: "Montserrat", "Roboto", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .7px;
+    overflow-wrap: anywhere;
+}
+
+body.cf-dashboard-on .cf-drawer-close {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-players-panel {
+    grid-area: players;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    overflow: hidden;
+}
+
+body.cf-dashboard-on .cf-player-list-mount {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+body.cf-dashboard-on #player-list-table {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    min-width: min-content;
+}
+
+body.cf-dashboard-on .table-row-player {
+    display: grid;
+    grid-template-columns: 30px minmax(54px, 1fr);
+    grid-template-rows: auto 4px;
+    align-items: center;
+    gap: 3px 7px;
+    box-sizing: border-box;
+    min-width: 112px;
+    max-width: 190px;
+    min-height: 48px;
+    padding: 5px 7px;
+    border: 1px solid var(--cf-line) !important;
+    border-radius: 9px;
+    background: var(--cf-paper-raised);
+    color: var(--cf-text);
+    font-size: 12px;
+    line-height: 1.25;
+}
+
+body.cf-dashboard-on .table-row-player.cf-current {
+    border-color: var(--cf-gold) !important;
+    box-shadow: 0 0 0 2px rgba(216, 180, 90, .38);
+}
+
+body.cf-dashboard-on .table-row-player.cf-current .cf-asset-fallback {
+    color: rgba(255, 244, 214, .72);
+}
+
+body.cf-dashboard-on .table-row-player.cf-finished {
+    opacity: .58;
+}
+
+body.cf-dashboard-on .cf-player-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+body.cf-dashboard-on .cf-player-avatar {
+    grid-row: 1;
+    width: 30px;
+    height: 30px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+}
+
+body.cf-dashboard-on .cf-player-progress {
+    grid-column: 1 / -1;
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: rgba(51, 39, 29, .14);
+}
+
+body.cf-dashboard-on .cf-player-progress-bar {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--cf-income), #69a968);
+}
+
+body.cf-dashboard-on .cf-remaining {
+    flex: none;
+    color: var(--cf-muted);
+    font-size: 11px;
+    font-variant-numeric: var(--cf-tabular);
+}
+
+body.cf-dashboard-on .cf-passive-ring-panel {
+    grid-area: ring;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 8px 12px;
+}
+
+body.cf-dashboard-on .cf-passive-ring {
+    --cf-ring-progress: 0%;
+    display: grid;
+    place-content: center;
+    width: 76px;
+    height: 76px;
+    flex: none;
+    border-radius: 50%;
+    background: conic-gradient(var(--cf-positive) var(--cf-ring-progress), rgba(51, 39, 29, .13) 0);
+    position: relative;
+    text-align: center;
+}
+
+body.cf-dashboard-on .cf-passive-ring::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: var(--cf-paper-raised);
+}
+
+body.cf-dashboard-on .cf-passive-ring strong,
+body.cf-dashboard-on .cf-passive-ring span {
+    position: relative;
+    z-index: 1;
+}
+
+body.cf-dashboard-on .cf-passive-ring strong {
+    font-size: 17px;
+    font-variant-numeric: var(--cf-tabular);
+}
+
+body.cf-dashboard-on .cf-passive-ring span {
+    max-width: 58px;
+    color: var(--cf-muted);
+    font-size: 8px;
+    line-height: 1.15;
+}
+
+body.cf-dashboard-on .cf-ring-numbers {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    font-size: 12px;
+    text-align: right;
+    font-variant-numeric: var(--cf-tabular);
+}
+
+body.cf-dashboard-on .cf-finance {
+    grid-area: finance;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+body.cf-dashboard-on .cf-stage {
+    grid-area: stage;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+body.cf-dashboard-on .cf-assets {
+    grid-area: assets;
+    min-height: 0;
+    max-height: 260px;
+    overflow: auto;
+}
+
+body.cf-dashboard-on .cf-log {
+    grid-area: log;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+body.cf-dashboard-on .cf-log-mount {
+    flex: 1;
+    min-height: 0;
+}
+
+body.cf-dashboard-on #finance-summary,
+body.cf-dashboard-on #income-table,
+body.cf-dashboard-on #expense-table,
+body.cf-dashboard-on #asset-table,
+body.cf-dashboard-on #liability-table,
+body.cf-dashboard-on #ft-statement {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100%;
+    margin: 0 auto 6px;
+    border-collapse: collapse;
+    table-layout: fixed;
+    background: transparent;
+    color: var(--cf-text);
+}
+
+body.cf-dashboard-on #finance-summary th,
+body.cf-dashboard-on #finance-summary td,
+body.cf-dashboard-on #income-table th,
+body.cf-dashboard-on #income-table td,
+body.cf-dashboard-on #expense-table th,
+body.cf-dashboard-on #expense-table td,
+body.cf-dashboard-on #asset-table th,
+body.cf-dashboard-on #asset-table td,
+body.cf-dashboard-on #liability-table th,
+body.cf-dashboard-on #liability-table td,
+body.cf-dashboard-on #ft-statement th,
+body.cf-dashboard-on #ft-statement td {
+    box-sizing: border-box;
+    max-width: 100%;
+    height: auto;
+    padding: 5px 7px;
+    border-bottom: 1px solid var(--cf-line);
+    color: inherit;
+    font-size: 12px;
+    line-height: 1.3;
+    text-shadow: none;
+    overflow-wrap: anywhere;
+}
+
+body.cf-dashboard-on #income-table tr > td:last-child,
+body.cf-dashboard-on #expense-table tr > td:last-child,
+body.cf-dashboard-on #finance-summary tr > th:last-child,
+body.cf-dashboard-on #finance-summary tr > td:last-child,
+body.cf-dashboard-on #asset-table tr > td:not(:first-child),
+body.cf-dashboard-on #liability-table tr > td:last-child,
+body.cf-dashboard-on #ft-statement tr > td:not(:first-child),
+body.cf-dashboard-on #ft-statement tr > th:not(:first-child),
+body.cf-dashboard-on .cf-money,
+body.cf-dashboard-on .cf-kpi-value {
+    text-align: right;
+    font-variant-numeric: var(--cf-tabular);
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on #income-table tr.income-row > td:last-child,
+body.cf-dashboard-on #summary-total-income,
+body.cf-dashboard-on #summary-payday {
+    color: var(--cf-income);
+}
+
+body.cf-dashboard-on #expense-table tr.expenses-row > td:last-child,
+body.cf-dashboard-on #liability-table td:last-child,
+body.cf-dashboard-on #summary-total-expenses {
+    color: var(--cf-expense);
+}
+
+body.cf-dashboard-on #summary-cash-title,
+body.cf-dashboard-on #summary-cash-title2,
+body.cf-dashboard-on #summary-cash {
+    color: var(--cf-income);
+    text-shadow: none;
+}
+
+body.cf-dashboard-on #sum-td-left,
+body.cf-dashboard-on #sum-td {
+    width: auto;
+    color: inherit;
+}
+
+body.cf-dashboard-on .cf-net-cash-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 4px 0 8px;
+    padding: 8px 10px;
+    border: 1px solid rgba(36, 116, 71, .28);
+    border-radius: 8px;
+    background: rgba(36, 116, 71, .1);
+    color: var(--cf-positive);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+body.cf-dashboard-on .cf-net-cash-bar output {
+    font-size: 16px;
+    font-variant-numeric: var(--cf-tabular);
+}
+
+body.cf-dashboard-on .cf-expense-bar-mount #expense-bar {
+    width: 100%;
+    margin: 4px 0 8px;
+    color: var(--cf-muted);
+}
+
+body.cf-dashboard-on #expense-bar h3 {
+    width: auto !important;
+    margin: 3px 0 !important;
+    color: inherit;
+    font-size: 10px !important;
+    text-align: left !important;
+}
+
+body.cf-dashboard-on #income-expense-progress {
+    width: 100%;
+    background: rgba(51, 39, 29, .16);
+    box-shadow: none;
+}
+
+body.cf-dashboard-on #income-expense-bar {
+    height: 12px;
+    background: var(--cf-income);
+}
+
+body.cf-dashboard-on .cf-stage-art {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+body.cf-dashboard-on .cf-asset-slot {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--cf-gold-soft);
+    border-radius: 8px;
+    background:
+        repeating-linear-gradient(135deg, rgba(216, 180, 90, .05) 0 8px, transparent 8px 16px),
+        rgba(74, 53, 35, .07);
+}
+
+body.cf-dashboard-on .cf-asset-slot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    object-fit: cover;
+}
+
+body.cf-dashboard-on .cf-asset-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(91, 66, 38, .48);
+    font-family: "Montserrat", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+body.cf-dashboard-on .cf-ribbon-slot {
+    grid-column: 1 / -1;
+    aspect-ratio: 4 / 1;
+    max-height: 42px;
+}
+
+body.cf-dashboard-on .cf-house-slot,
+body.cf-dashboard-on .cf-event-slot {
+    aspect-ratio: 16 / 9;
+    max-height: 150px;
+}
+
+body.cf-dashboard-on .cf-player-avatar img,
+body.cf-dashboard-on .cf-player-avatar .cf-asset-fallback {
+    border-radius: 50%;
+}
+
+body.cf-dashboard-on .cf-player-avatar .cf-asset-fallback {
+    font-size: 11px;
+    letter-spacing: 0;
+}
+
+body.cf-dashboard-on .cf-deal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 6px 8px;
+    border-left: 3px solid var(--cf-gold);
+    background: rgba(216, 180, 90, .1);
+    color: var(--cf-muted);
+    font-size: 11px;
+}
+
+body.cf-dashboard-on .cf-settlement-offer {
+    color: var(--cf-positive);
+    font-weight: 700;
+    font-variant-numeric: var(--cf-tabular);
+}
+
+body.cf-dashboard-on #turn-info-box {
+    box-sizing: border-box;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 190px;
+    max-height: 360px;
+    margin: 8px auto;
+    padding: 6px;
+    overflow-y: auto;
+    color: var(--cf-text);
+    background: transparent;
+}
+
+body.cf-dashboard-on #turn-info-box > div,
+body.cf-dashboard-on #turn-info-box > h2,
+body.cf-dashboard-on #turn-info-box > p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+body.cf-dashboard-on #turn-info-box h2,
+body.cf-dashboard-on #turn-info-box h3,
+body.cf-dashboard-on #turn-info-box p,
+body.cf-dashboard-on #dream-heading,
+body.cf-dashboard-on #dream-description {
+    color: var(--cf-text);
+    overflow-wrap: anywhere;
+}
+
+body.cf-dashboard-on #turn-info-box table,
+body.cf-dashboard-on #dream-choices table {
+    max-width: 100%;
+}
+
+body.cf-dashboard-on #turn-info-box input,
+body.cf-dashboard-on #turn-info-box select,
+body.cf-dashboard-on #turn-info-box button {
+    max-width: 100%;
+}
+
+body.cf-dashboard-on #dream-choices {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 180px;
+    padding: 8px;
+    color: var(--cf-text);
+    background: var(--cf-paper-raised);
+    border: 1px solid var(--cf-line);
+    border-radius: 8px;
+}
+
+body.cf-dashboard-on #dream-nav,
+body.cf-dashboard-on #job-text {
+    width: auto;
+    max-width: 100%;
+}
+
+body.cf-dashboard-on .cf-stage-actions {
+    margin-top: auto;
+    padding-top: 6px;
+    text-align: center;
+}
+
+body.cf-dashboard-on #card-btns,
+body.cf-dashboard-on #finish-turn-container {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 100%;
+    margin: 4px auto;
+    text-align: center;
+}
+
+body.cf-dashboard-on #card-btns button,
+body.cf-dashboard-on #finish-turn-container button,
+body.cf-dashboard-on #repay-borrow-btns button,
+body.cf-dashboard-on .cf-action-button,
+body.cf-dashboard-on .cf-board-toggle {
+    box-sizing: border-box;
+    min-width: 82px;
+    max-width: calc(50% - 10px);
+    min-height: 44px;
+    height: auto !important;
+    margin: 4px;
+    padding: 8px 10px;
+    border: 1px solid var(--cf-gold);
+    border-radius: 8px;
+    background: linear-gradient(#fff8e8, #e8d6ad);
+    color: #49351f;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+body.cf-dashboard-on #card-btns button[data-cf-capability="disabled"],
+body.cf-dashboard-on #finish-turn-container button:disabled {
+    cursor: not-allowed;
+    opacity: .48;
+}
+
+body.cf-dashboard-on #card-btns button:hover:not(:disabled),
+body.cf-dashboard-on #finish-turn-container button:hover:not(:disabled),
+body.cf-dashboard-on #repay-borrow-btns button:hover {
+    border-color: #8b6925;
+    box-shadow: 0 0 0 2px rgba(216, 180, 90, .24);
+}
+
+body.cf-dashboard-on #manual-dice-input {
+    width: 90px;
+    max-width: 100%;
+    height: 44px;
+    margin: 4px;
+    font-size: 20px;
+}
+
+body.cf-dashboard-on #roll-info-container {
+    width: auto;
+    min-width: 82px;
+    max-width: 100%;
+    padding: 6px 8px;
+    background: var(--cf-paper-raised);
+    color: var(--cf-muted);
+}
+
+body.cf-dashboard-on .cf-pending-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+body.cf-dashboard-on .cf-pending-actions .cf-action-button {
+    max-width: none;
+    margin: 0;
+    background: rgba(91, 66, 38, .08);
+    border-color: var(--cf-line);
+    color: var(--cf-muted);
+    cursor: not-allowed;
+    opacity: .62;
+}
+
+body.cf-dashboard-on .cf-pending-reason {
+    margin: 5px 0 0;
+    color: var(--cf-muted);
+    font-size: 10px;
+    text-align: center;
+}
+
+body.cf-dashboard-on .cf-board-toggle {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin-top: 8px;
+    background: transparent;
+    color: var(--cf-muted);
+}
+
+body.cf-dashboard-on #assets-liabilities-statement {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    height: auto !important;
+}
+
+body.cf-dashboard-on #asset-table,
+body.cf-dashboard-on #liability-table {
+    height: fit-content;
+    max-height: 330px;
+    overflow: auto;
+}
+
+body.cf-dashboard-on #ft-statement {
+    grid-column: 1 / -1;
+}
+
+body.cf-dashboard-on #game-log-panel {
+    position: static !important;
+    box-sizing: border-box;
+    display: flex;
+    width: 100% !important;
+    max-width: 100%;
+    height: 100%;
+    max-height: none !important;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--cf-text);
+    box-shadow: none;
+    z-index: auto;
+}
+
+body.cf-dashboard-on #game-log-header {
+    display: none;
+}
+
+body.cf-dashboard-on #game-log {
+    max-height: none;
+    height: 100%;
+    padding: 4px 6px 4px 0;
+    overflow-y: auto;
+    color: var(--cf-text);
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+body.cf-dashboard-on .game-log-entry {
+    padding: 4px 0;
+    border-bottom: 1px solid var(--cf-line);
+}
+
+body.cf-dashboard-on .game-log-turn {
+    color: var(--cf-muted) !important;
+}
+
+body.cf-dashboard-on .cf-board-drawer {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--cf-gold);
+    border-radius: var(--cf-radius-md);
+    background: var(--cf-paper);
+    color: var(--cf-text);
+}
+
+body.cf-dashboard-on .cf-board-drawer[hidden] {
+    display: none !important;
+}
+
+body.cf-dashboard-on .cf-board-heading h2 {
+    margin: 0 0 8px;
+    font-size: 14px;
+}
+
+body.cf-dashboard-on .cf-highway-slot {
+    width: min(360px, 100%);
+    aspect-ratio: 16 / 9;
+    margin-bottom: 10px;
+}
+
+body.cf-dashboard-on .cf-board-body {
+    max-width: 100%;
+    max-height: 72vh;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+body.cf-dashboard-on .cf-board-body #game-container {
+    flex: none;
+}
+
+body.cf-dashboard-on .cf-drawer-backdrop,
+body.cf-dashboard-on .cf-mobile-tabs {
+    display: none;
+}
+
+body.cf-dashboard-on button:focus-visible,
+body.cf-dashboard-on input:focus-visible,
+body.cf-dashboard-on select:focus-visible {
+    outline: 2px solid var(--cf-gold);
+    outline-offset: 2px;
+}
+
+body.cf-dashboard-on .cf-positive {
+    color: var(--cf-positive) !important;
+}
+
+body.cf-dashboard-on .cf-negative {
+    color: var(--cf-negative) !important;
+}
+
+body.cf-dashboard-on .cf-expense {
+    color: var(--cf-expense) !important;
+}
+
+body.cf-dashboard-on .modal-backdrop {
+    z-index: 10000;
+}
+
+body.cf-dashboard-on #toast-container {
+    z-index: 11000;
+}
+
+.cf-restore-dashboard {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+    z-index: 12000;
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--cf-gold, #d8b45a);
+    border-radius: 9px;
+    background: #292052;
+    color: #f6edda;
+    font: 600 13px "Microsoft YaHei", sans-serif;
+    cursor: pointer;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .3);
+}
+
+@media (max-width: 1023px) {
+    body.cf-dashboard-on #game-area.cf-shell {
+        grid-template-columns: minmax(240px, 1fr) minmax(330px, 1.45fr);
+        grid-template-rows: none;
+        height: auto;
+        min-height: 0;
+        grid-template-areas:
+            "top top"
+            "players ring"
+            "finance stage"
+            "assets stage"
+            "log log";
+    }
+
+    body.cf-dashboard-on .cf-topbar {
+        grid-template-columns: minmax(180px, 1fr) auto;
+    }
+
+    body.cf-dashboard-on .cf-menu-mount {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        justify-self: start;
+    }
+
+    body.cf-dashboard-on .cf-finance,
+    body.cf-dashboard-on .cf-log {
+        max-height: none;
+    }
+
+    body.cf-dashboard-on .cf-log #game-log {
+        max-height: 240px;
+    }
+}
+
+@media (max-width: 767px) {
+    body.cf-dashboard-on {
+        padding-bottom: calc(66px + var(--cf-safe-bottom));
+    }
+
+    body.cf-dashboard-on #window {
+        width: 100%;
+    }
+
+    body.cf-dashboard-on #game-area.cf-shell {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "top"
+            "players"
+            "stage";
+        gap: 8px;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0 8px 10px;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    body.cf-dashboard-on #game-area.cf-shell::before {
+        display: none;
+    }
+
+    body.cf-dashboard-on .cf-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        margin: 0 -8px;
+        padding: calc(6px + var(--cf-safe-top)) 8px 6px;
+        border-bottom: 1px solid var(--cf-gold);
+        background: rgba(24, 17, 48, .97);
+        backdrop-filter: blur(10px);
+    }
+
+    body.cf-dashboard-on .cf-brand {
+        flex: 1 1 150px;
+    }
+
+    body.cf-dashboard-on .cf-brand-title {
+        font-size: 12px;
+        letter-spacing: .7px;
+        white-space: normal;
+    }
+
+    body.cf-dashboard-on .cf-brand-meta {
+        gap: 2px 8px;
+        font-size: 10px;
+    }
+
+    body.cf-dashboard-on .cf-top-controls {
+        flex: 0 1 auto;
+        gap: 4px;
+    }
+
+    body.cf-dashboard-on .cf-top-button,
+    body.cf-dashboard-on .menu-btn {
+        min-height: var(--cf-touch-min);
+        padding: 8px 9px;
+        font-size: 11px;
+    }
+
+    body.cf-dashboard-on .cf-window-decorations {
+        display: none;
+    }
+
+    body.cf-dashboard-on .cf-menu-mount {
+        order: 3;
+        width: 100%;
+    }
+
+    body.cf-dashboard-on #turn-info-- {
+        display: none;
+    }
+
+    body.cf-dashboard-on .cf-kpi-bar {
+        order: 4;
+        display: flex;
+        gap: 6px;
+        width: 100%;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding-bottom: 2px;
+    }
+
+    body.cf-dashboard-on .cf-kpi-item {
+        flex: 0 0 104px;
+        box-sizing: border-box;
+        min-width: 0;
+        padding: 6px 8px;
+        border: 1px solid var(--cf-gold-soft);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, .055);
+    }
+
+    body.cf-dashboard-on .cf-kpi-label {
+        display: block;
+        margin-bottom: 3px;
+        color: #bfb3d2;
+        font-size: 9px;
+        line-height: 1.2;
+        white-space: normal;
+    }
+
+    body.cf-dashboard-on .cf-kpi-value {
+        display: block;
+        color: #f7efdd;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: right;
+        font-variant-numeric: var(--cf-tabular);
+    }
+
+    body.cf-dashboard-on .cf-kpi-value.cf-positive {
+        color: #7fd39b !important;
+    }
+
+    body.cf-dashboard-on .cf-kpi-value.cf-expense,
+    body.cf-dashboard-on .cf-kpi-value.cf-negative {
+        color: #f0a09a !important;
+    }
+
+    body.cf-dashboard-on .cf-players-panel {
+        grid-area: players;
+        padding: 6px;
+    }
+
+    body.cf-dashboard-on #player-list-table {
+        gap: 6px;
+    }
+
+    body.cf-dashboard-on .table-row-player {
+        min-width: 104px;
+        max-width: 150px;
+        font-size: 11px;
+    }
+
+    body.cf-dashboard-on .cf-remaining,
+    body.cf-dashboard-on .cf-passive-ring-panel {
+        display: none;
+    }
+
+    body.cf-dashboard-on .cf-stage {
+        grid-area: stage;
+        max-height: none;
+        padding: 8px;
+        overflow: visible;
+    }
+
+    body.cf-dashboard-on .cf-stage-art {
+        grid-template-columns: minmax(0, 1.6fr) minmax(76px, 1fr);
+    }
+
+    body.cf-dashboard-on .cf-house-slot,
+    body.cf-dashboard-on .cf-event-slot {
+        max-height: 112px;
+    }
+
+    body.cf-dashboard-on #turn-info-box {
+        min-height: 160px;
+        max-height: 46vh;
+        padding: 2px;
+        font-size: 13px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.cf-dashboard-on #turn-info-box h2 {
+        font-size: 18px;
+    }
+
+    body.cf-dashboard-on #turn-info-box button,
+    body.cf-dashboard-on #dream-choices button,
+    body.cf-dashboard-on #turn-info-box input,
+    body.cf-dashboard-on #dream-choices input,
+    body.cf-dashboard-on #turn-info-box select,
+    body.cf-dashboard-on #dream-choices select {
+        box-sizing: border-box;
+        min-height: var(--cf-touch-min);
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    body.cf-dashboard-on #turn-info-box h3,
+    body.cf-dashboard-on #turn-info-box p {
+        font-size: 13px;
+        line-height: 1.45;
+    }
+
+    body.cf-dashboard-on #card-btns button,
+    body.cf-dashboard-on #finish-turn-container button,
+    body.cf-dashboard-on #repay-borrow-btns button,
+    body.cf-dashboard-on .cf-action-button,
+    body.cf-dashboard-on .cf-board-toggle {
+        min-height: var(--cf-touch-min);
+        max-width: calc(50% - 8px);
+        margin: 3px;
+        font-size: 12px;
+    }
+
+    body.cf-dashboard-on .cf-pending-actions .cf-action-button {
+        max-width: none;
+    }
+
+    body.cf-dashboard-on .cf-panel-heading h2 {
+        font-size: 14px;
+    }
+
+    body.cf-dashboard-on .cf-drawer-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: var(--cf-touch-min);
+        height: var(--cf-touch-min);
+        border: 1px solid var(--cf-line);
+        border-radius: 8px;
+        background: transparent;
+        color: var(--cf-text);
+        font-size: 24px;
+        line-height: 1;
+    }
+
+    body.cf-dashboard-on .cf-finance,
+    body.cf-dashboard-on .cf-assets,
+    body.cf-dashboard-on .cf-log {
+        position: fixed;
+        z-index: 9200;
+        left: 0;
+        right: 0;
+        bottom: calc(62px + var(--cf-safe-bottom));
+        top: auto;
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        max-height: 64vh;
+        margin: 0;
+        padding: 12px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-radius: 16px 16px 0 0;
+        transform: translateY(calc(100% + 80px));
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform .2s ease, visibility .2s;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.cf-dashboard-on #game-area[data-mobile-tab="finance"] .cf-finance,
+    body.cf-dashboard-on #game-area[data-mobile-tab="assets"] .cf-assets,
+    body.cf-dashboard-on #game-area[data-mobile-tab="log"] .cf-log {
+        transform: translateY(0);
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    body.cf-dashboard-on .cf-log #game-log {
+        max-height: 48vh;
+    }
+
+    body.cf-dashboard-on #assets-liabilities-statement {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.cf-dashboard-on #ft-statement {
+        grid-column: auto;
+    }
+
+    body.cf-dashboard-on .cf-drawer-backdrop {
+        position: fixed;
+        z-index: 9100;
+        inset: 0;
+        display: block;
+        border: 0;
+        background: rgba(5, 3, 12, .58);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    body.cf-dashboard-on .cf-mobile-drawer-open .cf-drawer-backdrop {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    body.cf-dashboard-on .cf-mobile-tabs {
+        position: fixed;
+        z-index: 9300;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+        box-sizing: border-box;
+        padding: 6px 8px calc(6px + var(--cf-safe-bottom));
+        border-top: 1px solid var(--cf-gold);
+        background: rgba(24, 17, 48, .98);
+    }
+
+    body.cf-dashboard-on .cf-tab-button {
+        min-width: 0;
+        min-height: var(--cf-touch-min);
+        padding: 6px 4px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #c9bedb;
+        font: 600 12px/1.2 "Microsoft YaHei", sans-serif;
+        white-space: normal;
+    }
+
+    body.cf-dashboard-on .cf-tab-button.cf-active {
+        border-color: var(--cf-gold);
+        background: rgba(216, 180, 90, .14);
+        color: var(--cf-gold);
+    }
+
+    body.cf-dashboard-on .cf-board-body {
+        max-height: 62vh;
+    }
+
+    body.cf-dashboard-on .modal-panel {
+        width: auto;
+        max-width: calc(100vw - 24px);
+        max-height: calc(86vh - var(--cf-safe-bottom));
+    }
+}
+
+@media (max-width: 380px) {
+    body.cf-dashboard-on .cf-brand {
+        flex-basis: 100%;
+    }
+
+    body.cf-dashboard-on .cf-top-controls {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    body.cf-dashboard-on .cf-kpi-item {
+        flex-basis: 98px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.cf-dashboard-on #game-area.cf-shell::before {
+        opacity: 0;
+    }
+
+    body.cf-dashboard-on *,
+    body.cf-dashboard-on *::before,
+    body.cf-dashboard-on *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

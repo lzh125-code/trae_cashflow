@@ -1,1 +1,9 @@
-{}
+{
+  "scripts": {
+    "validate": "node scripts/validate-data.js",
+    "validate:strict": "node scripts/validate-data.js --strict",
+    "test:core": "node scripts/test-core.js",
+    "test:adapters": "node scripts/test-adapters.js",
+    "test:dashboard": "node scripts/test-dashboard.js"
+  }
+}

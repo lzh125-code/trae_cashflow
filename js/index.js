@@ -191,7 +191,7 @@ var APP = APP || {
                     "<div class='table-row-player' id='table-row-player2'>" + aiPlayer.name + " </div>"
                 );
                 APP.display.updatePlayerColor('table row', 2);
-                APP.toast("已自动加入一名 AI 对手陪你玩", "info");
+                APP.toast(APP.i18n.msg('toast.aiAdded'), "info");
             } else if (!hasAI) {
                 // 多人局：若玩家手动取消了所有 AI，则强制最后一位为 AI
                 APP.players[APP.players.length - 1].isAI = true;
@@ -303,14 +303,8 @@ var APP = APP || {
         }
     },
     rollDie: function(dieCount) {
-        var dieTotal = 0;
-		
-		for (i = 1; i <= dieCount; i++) {
-			var die = Math.floor(Math.random() * 6) + 1;		
-			dieTotal += die;
-		}
-
-        return dieTotal;
+        // 骰子逻辑收敛到 js/core/engine.js（可注入 rng，Node 可单测）
+        return CASHFLOW_CORE.engine.rollDie(dieCount);
     },
     // 中央骰子动画：翻滚约 0.9 秒后定格并显示点数，再执行 callback
     animateDice: function(total, count, callback) {
@@ -423,7 +417,7 @@ var APP = APP || {
         // 先播放中央骰子翻滚动画，再逐格移动棋子
         this.animateDice(dice, dieCount, function() {
             $("#roll-info").text("Dice: " + String(dice));
-            APP.log("掷出 " + dice + " 点");
+            APP.log(APP.i18n.msg('log.roll', { dice: dice }));
             hop();
         });
     },
@@ -459,8 +453,8 @@ var APP = APP || {
         if (paydaysPassed > 0) {
             var pay = pObj.payday * paydaysPassed;
             pObj.cash += pay;
-            APP.toast(pObj.name + " 领取工资 +$" + APP.display.numWithCommas(pay), "info");
-            APP.log("经过工资日，领取 $" + APP.display.numWithCommas(pay), "good");
+            APP.toast(APP.i18n.msg('toast.payday', { name: pObj.name, amount: APP.display.numWithCommas(pay) }), "info");
+            APP.log(APP.i18n.msg('log.payday', { amount: APP.display.numWithCommas(pay) }), "good");
         }
 
         APP.finance.statement();
@@ -471,7 +465,8 @@ var APP = APP || {
         // 棋盘共 24 格（0-23），按 24 取模回绕
         p.position = (p.position + dice) % 24;
     },
-    nextTurn: function(gameState) {
+    nextTurn: function(gameState, skippedTurns) {
+        var skipCount = skippedTurns || 0;
         var player = APP.players[this.currentPlayerArrPos()];
 
         $("#finish-instructions").hide();
@@ -561,7 +556,7 @@ var APP = APP || {
                 ".stock-shares" + parseInt(APP.currentPlayerArrPos(), 10) + "-row";
             $(stockRowId).show();
         }
-        if (player.stockAssets.length >= 0) {
+        if (player.realEstateAssets.length >= 0) {
             var realEstateRowClass =
                 ".real-estate-asset" + parseInt(APP.currentPlayerArrPos(), 10) + "-row";
             $(realEstateRowClass).show();
@@ -609,10 +604,18 @@ var APP = APP || {
             player.charityTurns--;
         }
 
+        if (player.finished === true && skipCount < 100) {
+            this.nextTurn(undefined, skipCount + 1);
+            return;
+        }
+
         if (player.downsizedTurns != 0) {
             player.downsizedTurns--;
-            // 单人模式同样跳过回合，不能因为只有一个人就免罚
-            this.nextTurn();
+            // 单人模式同样跳过回合；限制递归深度，避免异常存档导致无限跳回合。
+            if (skipCount < 100) {
+                this.nextTurn(undefined, skipCount + 1);
+                return;
+            }
         }
     
         if (gameState !== 'continued game'){
@@ -724,9 +727,10 @@ var APP = APP || {
         //set doodad
         var doodadName = this.currentDoodad.name;		
         
-		if (this.currentDoodad.amount) {
-			this.currentDoodad.cost = player.cash * this.currentDoodad.amount;
-		} 
+		if (this.currentDoodad.amount && isFinite(Number(this.currentDoodad.amount))) {
+			this.currentDoodad.cost = Math.round(player.cash * Number(this.currentDoodad.amount));
+		}
+		this.currentDoodad.cost = Math.max(0, Math.round(Number(this.currentDoodad.cost) || 0));
 		var doodadCost = this.currentDoodad.cost;
         var text = this.currentDoodad.text;
 
@@ -906,7 +910,7 @@ var APP = APP || {
         this.currentSettlementIndex = index;
 
         if (debt === true) {
-            var bankruptcySettlement = player.realEstateAssets[index].downPayment / 2;
+            var bankruptcySettlement = Math.round(Number(player.realEstateAssets[index].downPayment) / 2) || 0;
 			
             APP.currentSettlement = bankruptcySettlement;
             APP.currentSettlementCashFlow = player.realEstateAssets[index].cashFlow;
@@ -947,6 +951,7 @@ var APP = APP || {
                     APP.currentSettlementCashFlow = player.realEstateAssets[index].cashFlow;
                     break;
             }
+            APP.currentSettlement = Math.round(Number(APP.currentSettlement) || 0);
 
             $("#offer-card").hide();
             $("#done-btn").hide();
@@ -1015,6 +1020,7 @@ var APP = APP || {
 
         delete APP.currentOffer;
         delete APP.currentSettlement;
+        delete APP.settlementOffer;
         delete APP.currentSettlementId;
         delete APP.currentOfferOffered;
 
@@ -1108,7 +1114,7 @@ var APP = APP || {
         } else if (player.payday >= 0 || player.cash >= 0) {
 			player.debt = false;
 			
-			if(APP.currentDeal == true) {
+			if(APP.currentDeal) {
 				$("#return-to-card-btn").show();
 			}
 		} else {
@@ -1282,100 +1288,15 @@ APP.finance = {
     },
     getIncome: function(currentPlayer) {
         var player = APP.players[currentPlayer];
-        var salary = player.jobTitle[1];
-        var dividends = 0;
-        var assetIncome = 0;
-        var fastTrackIncome = 0;
-
-        var stockArr = player.stockAssets;
-        var realEstateArr = player.realEstateAssets;
-        var businessArr = player.businessAssets;
-        var ftArr = player.fastTrackAssets;
-
-        // get income from stocks, assets and businesses
-        for (var i = 0; i < stockArr.length; i++) {
-            if (stockArr[i].type == "Preferred Stock" || stockArr[i].type == "Certificate of Deposit") {
-                var stockReturn = stockArr[i].shares * stockArr[i].dividend;
-
-                dividends += stockReturn;
-            }
-        }
-        for (var i = 0; i < realEstateArr.length; i++) {
-            if (realEstateArr[i].cashFlow) {
-                assetIncome += realEstateArr[i].cashFlow;
-            }
-        }
-        for (var i = 0; i < businessArr.length; i++) {
-            if (businessArr[i].cashFlow) {
-                assetIncome += businessArr[i].cashFlow;
-            }
-        }
-        for (var i = 0; i < ftArr.length; i++) {
-            if (ftArr[i].cashFlow) {
-                fastTrackIncome += ftArr[i].cashFlow;
-            }
-        }
-
-        // get total income
-        if (player.fastTrack == false) {
-            player.totalIncome = salary + /*player.assetIncome +*/ assetIncome + dividends;
-            player.passiveIncome = assetIncome + dividends;
-        } else {
-            // 快车道：cashFlowDay 已包含全部资产现金流，不再重复叠加
-            player.totalIncome = player.cashFlowDay;
-            player.fastTrackIncome = player.cashFlowDay;
-        }
-
-        return player.totalIncome;
+        return CASHFLOW_CORE.finance.calcIncome(player);
     },
     getExpenses: function(currentPlayer) {
-        //total expenses = liabilities + bills
         var player = APP.players[currentPlayer];
-
-        var taxes = APP.players[currentPlayer].jobTitle[3];
-        var mortgage = APP.players[currentPlayer].jobTitle[4];
-        var car = APP.players[currentPlayer].jobTitle[5];
-        var credit = APP.players[currentPlayer].jobTitle[6];
-        var retail = APP.players[currentPlayer].jobTitle[7];
-        var other = APP.players[currentPlayer].jobTitle[8];
-        var children = player.childExpense;
-        var loanPayment = player.loanPayment;
-        var boatPayment = player.boatPayment;
-        var insurance = player.insurance;
-
-        if (player.hasInsurance == true) {
-            this.getInsurance(currentPlayer);
-        }
-
-        if (player.fastTrack == false) {
-            player.totalExpenses =
-                taxes +
-                mortgage +
-                car +
-                credit +
-                retail +
-                other +
-                children +
-                loanPayment +
-                boatPayment +
-                insurance;
-        } else {
-            player.totalExpenses = 0; 
-        }
-
-        return player.totalExpenses;
+        return CASHFLOW_CORE.finance.calcExpenses(player);
     },
     getPayday: function(currentPlayer) {
         var player = APP.players[currentPlayer];
-        var income = this.getIncome(currentPlayer);
-        var expenses = this.getExpenses(currentPlayer);
-        var pay = income - expenses;
-        if (player.fastTrack == false) {
-            player.payday = pay;
-        } else {
-            // 快车道月现金流 = 当前现金流日（income 已是 cashFlowDay）
-            player.payday = player.cashFlowDay;
-        }
+        return CASHFLOW_CORE.finance.calcPayday(player);
     },
     getTaxes: function() {
         // 与桌游一致：税额是职业卡上的固定支出，不随额外收入浮动
@@ -1383,28 +1304,15 @@ APP.finance = {
         return player.jobTitle[3];
     },
     getInsurance: function(player) {
-        //player income 
-        var curPlayer = APP.players[player];
-        var income = this.getIncome(player);
-
-        //pay a base 8% and 1% for every dependent
-        if (curPlayer.children > 0){
-            curPlayer.insurance = Math.round(income * (0.08 + (0.01 * APP.players[player].children)));
-
-        } else {
-            curPlayer.insurance = Math.round(income * (0.08));
-
-        }
-        
-        return curPlayer.insurance;
+        return CASHFLOW_CORE.finance.calcInsurance(APP.players[player]);
     },
 	payDoodad: function() {
         var player = APP.players[APP.currentPlayerArrPos()];
 
         if (APP.currentDoodad.cost <= player.cash) {
             player.cash -= APP.currentDoodad.cost;
-            APP.toast("支出：" + APP.currentDoodad.name + " -$" + APP.display.numWithCommas(APP.currentDoodad.cost), "warn");
-            APP.log("支出 " + APP.currentDoodad.name + " $" + APP.display.numWithCommas(APP.currentDoodad.cost), "bad");
+            APP.toast(APP.i18n.msg('log.doodadPayment', { name: APP.currentDoodad.name, cost: APP.display.numWithCommas(APP.currentDoodad.cost) }), "warn");
+            APP.log(APP.i18n.msg('log.doodadPayment', { name: APP.currentDoodad.name, cost: APP.display.numWithCommas(APP.currentDoodad.cost) }), "bad");
             APP.finishTurn();
         } else {
             this.loanOffer(APP.currentDoodad.cost);
@@ -1424,8 +1332,8 @@ APP.finance = {
             } else {
                 player.cash -= downsizedAmount;
                 player.downsizedTurns += 3;
-                APP.toast("失业！支付一个月总支出 $" + APP.display.numWithCommas(downsizedAmount) + "，停 3 回合", "warn");
-                APP.log("失业，支付 $" + APP.display.numWithCommas(downsizedAmount) + "，停 3 回合", "bad");
+                APP.toast(APP.i18n.msg('log.downsize', { amount: APP.display.numWithCommas(downsizedAmount) }), "warn");
+                APP.log(APP.i18n.msg('log.downsize', { amount: APP.display.numWithCommas(downsizedAmount) }), "bad");
                 APP.finishTurn();
             }
         }
@@ -1443,13 +1351,13 @@ APP.finance = {
     },
     donate: function() {
         var dPlayer = APP.players[APP.currentPlayerArrPos()];
-        var donation = dPlayer.totalIncome * 0.1;
+        var donation = Math.round(dPlayer.totalIncome * 0.1);
 
         if (dPlayer.cash >= donation) {
             dPlayer.cash = dPlayer.cash - donation;
             dPlayer.charityTurns += 3;
-            APP.toast("慈善捐款 $" + APP.display.numWithCommas(donation) + "，接下来 3 回合可掷 2 颗骰子", "info");
-            APP.log("慈善捐款 $" + APP.display.numWithCommas(donation), "good");
+            APP.toast(APP.i18n.msg('toast.donate', { donation: APP.display.numWithCommas(donation) }), "info");
+            APP.log(APP.i18n.msg('log.donate', { donation: APP.display.numWithCommas(donation) }), "good");
             if (dPlayer.fastTrack == true) {
                 FASTTRACK.finishTurn();
             } else {
@@ -1508,51 +1416,29 @@ APP.finance = {
     takeOutLoan: function() {
         var loan = parseInt(document.getElementById("loan-amt-input").value, 10);
         var player = APP.players[APP.currentPlayerArrPos()];
-        loan = isNaN(loan) ? 0 : loan;
+        loan = !isFinite(loan) || loan < 0 ? 0 : Math.round(loan);
 
         player.loans += loan;
         player.cash += loan;
 
-        APP.toast("向银行借款 $" + APP.display.numWithCommas(loan) + "（月供 $" + APP.display.numWithCommas(loan * 0.1) + "）", "info");
-        APP.log("借款 $" + APP.display.numWithCommas(loan), "");
+        APP.toast(APP.i18n.msg('toast.takeLoan', { loan: APP.display.numWithCommas(loan), payment: APP.display.numWithCommas(Math.round(loan * 0.1)) }), "info");
+        APP.log(APP.i18n.msg('log.takeLoan', { loan: APP.display.numWithCommas(loan) }), "");
 
         APP.finishTurn();
     },
     repayLoan: function() {
         var loan = parseInt(document.getElementById("loan-amt-input2").value, 10);
         var player = APP.players[APP.currentPlayerArrPos()];
-        loan = isNaN(loan) ? 0 : loan;
-		
-		//if player can afford load
-        if (player.loanId == "liability-mortgage") {
-            player.cash -= loan;
-            player.jobTitle[9] -= loan;
+        loan = !isFinite(loan) || loan < 0 ? 0 : Math.round(loan);
 
-            if (player.jobTitle[9] <= 0) {
-                player.jobTitle[4] = 0;
-                player.jobTitle[9] = 0;
-            }
-        } else if (player.loanId == "liability-boat") {
-            player.cash -= loan;
-            player.boatLoan -= loan;
-
-            if (player.boatLoan <= 0) {
-                player.boatLoan = 0;
-                player.boatPayment = 0;
-            }
-        } else {
-            player.loans -= loan;
-            player.cash -= loan;
-        }
+        // 还款金额、超额还款与贷款字段归零统一由核心层处理。
+        CASHFLOW_CORE.finance.repayLoan(player, player.loanId, loan);
 
         $("#confirm-pay-btn").hide();
         APP.display.highlightLiabilities(2);
     },
     loanPayment: function(currentPlayer) {
-        var player = APP.players[currentPlayer];
-        var loanPayment = player.loans * 0.1;		
-        player.loanPayment = loanPayment;
-        return loanPayment;
+        return CASHFLOW_CORE.finance.calcLoanPayment(APP.players[currentPlayer]);
     },
     pay: function() {
         var player = APP.players[APP.currentPlayerArrPos()];
@@ -1690,9 +1576,12 @@ APP.finance = {
 
         stockObj.selected = false;
 
-        var shares = Number(stockObj.shares);
+        var shares = Math.floor(Number(stockObj.shares));
         var price = Number(stockObj.price);
-        var cost = price * shares;
+        if (!isFinite(shares) || shares < 1 || !isFinite(price) || price < 0) {
+            return;
+        }
+        var cost = Math.round(price * shares);
         var stockId = stockObj.id;
         var arr = player.stockAssets;
         var index = arr.findIndex(x => x.id == stockId);
@@ -1713,8 +1602,8 @@ APP.finance = {
             $("#done-buy-sell-btn").hide();
             $("#done-btn").show();
 
-            APP.toast("买入 " + shares + " 股 " + stockObj.symbol + "，花费 $" + APP.display.numWithCommas(cost), "info");
-            APP.log("买入 " + shares + " 股 " + stockObj.symbol + "，花费 $" + APP.display.numWithCommas(cost), "good");
+            APP.toast(APP.i18n.msg('log.buyStock', { shares: shares, symbol: stockObj.symbol, cost: APP.display.numWithCommas(cost) }), "info");
+            APP.log(APP.i18n.msg('log.buyStock', { shares: shares, symbol: stockObj.symbol, cost: APP.display.numWithCommas(cost) }), "good");
         } else {
             $("#show-stock-form-btn").hide();
             $("#show-stock-sell-form-btn").hide();
@@ -1725,7 +1614,7 @@ APP.finance = {
             this.loanOffer(cost);
         }
 
-        if (APP.currentDeal ==true && APP.ownedShares() > 0) {
+        if (APP.currentDeal && APP.ownedShares() > 0) {
             $("#show-stock-sell-form-btn").show();
         }
         document.getElementById(
@@ -1762,21 +1651,25 @@ APP.finance = {
         }
 
         // 不能卖出超过持仓的股数
-        if (isNaN(shares) || shares < 1) {
+        if (!isFinite(shares) || shares < 1) {
             shares = 1;
         }
+        shares = Math.floor(shares);
         if (shares > arr[index].shares) {
             shares = arr[index].shares;
         }
+        if (shares < 1 || !isFinite(price) || price < 0) {
+            return;
+        }
         document.getElementById("share-amt-input-sell").value = shares;
 
-        var re = price * shares;
+        var re = Math.round(price * shares);
 
         player.cash += re;
         arr[index].shares -= shares;
 
-        APP.toast("卖出 " + shares + " 股，入账 $" + APP.display.numWithCommas(re), "info");
-        APP.log("卖出 " + shares + " 股，入账 $" + APP.display.numWithCommas(re), "good");
+        APP.toast(APP.i18n.msg('log.sellStock', { shares: shares, revenue: APP.display.numWithCommas(re) }), "info");
+        APP.log(APP.i18n.msg('log.sellStock', { shares: shares, revenue: APP.display.numWithCommas(re) }), "good");
 
         document.getElementById(
             "deal-stock-shares-owned"
@@ -1807,20 +1700,13 @@ APP.finance = {
     },
     stockSplit: function(type) {
         var player = APP.players[APP.currentPlayerArrPos()];
-        var arr = player.stockAssets;
         var stockSymbol = APP.currentDeal.symbol;
 
-        for (var i = 0; i < arr.length; i++) {
-            var shares = arr[i].shares;
-            if (arr[i].symbol == stockSymbol) {
-                if (type == "split") {
-                    arr[i].shares = shares * 2;
-                    $("#turn-info").css("box-shadow", ".2px .2px 3px 3px #43A047");
-                } else if (type == "reverse") {
-                    arr[i].shares = shares / 2;
-                    $("#turn-info").css("box-shadow", ".2px .2px 3px 3px#D32F2F");
-                }
-            }
+        CASHFLOW_CORE.finance.stockSplit(player, stockSymbol, type);
+        if (type == "split") {
+            $("#turn-info").css("box-shadow", ".2px .2px 3px 3px #43A047");
+        } else if (type == "reverse") {
+            $("#turn-info").css("box-shadow", ".2px .2px 3px 3px#D32F2F");
         }
     },
     buyRealEstate: function() {
@@ -1835,8 +1721,8 @@ APP.finance = {
 
             arr.push(JSON.parse(JSON.stringify(APP.currentDeal)));
 
-            APP.toast("买入房产：" + (APP.currentDeal.tag || APP.currentDeal.name) + "，月现金流 +$" + APP.display.numWithCommas(APP.currentDeal.cashFlow || 0), "info");
-            APP.log("买入 " + (APP.currentDeal.name || APP.currentDeal.tag) + "，首付 $" + APP.display.numWithCommas(downPayment), "good");
+            APP.toast(APP.i18n.msg('toast.buyRealEstate', { name: APP.currentDeal.tag || APP.currentDeal.name, cashFlow: APP.display.numWithCommas(APP.currentDeal.cashFlow || 0) }), "info");
+            APP.log(APP.i18n.msg('log.buyRealEstate', { name: (APP.currentDeal.name || APP.currentDeal.tag), downPayment: APP.display.numWithCommas(downPayment) }), "good");
 
             APP.finishTurn();
         } else if (downPayment > player.cash) {
@@ -1854,7 +1740,7 @@ APP.finance = {
         if (cost <= player.cash) {
             player.cash -= cost;
             //check if player already owns coins
-            if (index in arr) {
+            if (index !== -1) {
                 if (cost == 500) {
                     arr[index].amount += 1;
                 } else if (cost == 3000) {
@@ -1864,8 +1750,8 @@ APP.finance = {
                 arr.push(JSON.parse(JSON.stringify(APP.currentDeal)));
             }
 
-            APP.toast("买入金币：" + name, "info");
-            APP.log("买入 " + name + "，花费 $" + APP.display.numWithCommas(cost), "good");
+            APP.toast(APP.i18n.msg('toast.buyCoin', { name: name }), "info");
+            APP.log(APP.i18n.msg('log.buyCoin', { name: name, cost: APP.display.numWithCommas(cost) }), "good");
 
             APP.finishTurn();
         } else {
@@ -1889,8 +1775,8 @@ APP.finance = {
 
             arr.push(businessAsset);
 
-            APP.toast("买入企业：" + (businessAsset.tag || businessAsset.name), "info");
-            APP.log("买入企业 " + (businessAsset.name || businessAsset.tag) + "，首付 $" + APP.display.numWithCommas(downPayment), "good");
+            APP.toast(APP.i18n.msg('toast.buyBusiness', { name: businessAsset.tag || businessAsset.name }), "info");
+            APP.log(APP.i18n.msg('log.buyBusiness', { name: (businessAsset.name || businessAsset.tag), downPayment: APP.display.numWithCommas(downPayment) }), "good");
 
             APP.finishTurn();
         } else {
@@ -1909,8 +1795,8 @@ APP.finance = {
 			
             assetArr.splice(APP.currentSettlementIndex, 1);
 
-            APP.toast("变卖资产，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "info");
-            APP.log("变卖资产抵债，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "good");
+            APP.toast(APP.i18n.msg('toast.sellAsset', { settlement: APP.display.numWithCommas(APP.currentSettlement) }), "info");
+            APP.log(APP.i18n.msg('log.bankruptcy', { settlement: APP.display.numWithCommas(APP.currentSettlement) }), "good");
 
             $("#confirm-settlement-btn").hide();
 			
@@ -1937,17 +1823,17 @@ APP.finance = {
             $("#settlement-card").hide();
             $("#show-offer-btn").hide();
 
-            if (APP.currentOffer.type && (APP.currentOffer.type == "Krugerrands" || APP.currentOffer.type == "1500's Spanish")) {
+            if (APP.currentOffer && APP.currentOffer.type && (APP.currentOffer.type == "Krugerrands" || APP.currentOffer.type == "1500's Spanish")) {
                 var index = APP.currentSettlementIndex;
 
-                player.cash += APP.settlementOffer;
+                player.cash += APP.currentSettlement;
 
                 if (index !== undefined && coinArr[index]) {
                     coinArr.splice(index, 1);
                 }
 
-                APP.toast("卖出金币，入账 $" + APP.display.numWithCommas(APP.settlementOffer), "info");
-                APP.log("卖出金币，入账 $" + APP.display.numWithCommas(APP.settlementOffer), "good");
+                APP.toast(APP.i18n.msg('log.sellCoin', { amount: APP.display.numWithCommas(APP.currentSettlement) }), "info");
+                APP.log(APP.i18n.msg('log.sellCoin', { amount: APP.display.numWithCommas(APP.currentSettlement) }), "good");
             } else
 
             /*if (APP.currentOffer.type == ("4-plex" || "8-plex"
@@ -1958,8 +1844,8 @@ APP.finance = {
 
                 assetArr.splice(APP.currentSettlementIndex, 1);
 
-                APP.toast("卖出房产，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "info");
-                APP.log("卖出房产，入账 $" + APP.display.numWithCommas(APP.currentSettlement), "good");
+                APP.toast(APP.i18n.msg('log.sellRealEstate', { amount: APP.display.numWithCommas(APP.currentSettlement) }), "info");
+                APP.log(APP.i18n.msg('log.sellRealEstate', { amount: APP.display.numWithCommas(APP.currentSettlement) }), "good");
             }
 			
 			if (APP.currentOffer) {
@@ -2000,7 +1886,7 @@ APP.finance = {
 
 		document.getElementById("loan-offer").innerHTML = loan;
 		document.getElementById("loan-offer-monthly-payment").innerHTML =
-			loan * 0.1;
+			Math.round(loan * 0.1);
 
 		if ([1, 9, 17].indexOf(player.position) > -1) {
 			$("#no-loan-btn").hide();
@@ -2013,7 +1899,7 @@ APP.finance = {
 		}
 		
 		//--temp
-		if (APP.currentDeal == true && APP.ownedShares() == 0) {
+		if (APP.currentDeal && APP.ownedShares() == 0) {
 			$("#show-stock-sell-form-btn").hide();
 			$("#done-btn").show();
 		}
@@ -2361,8 +2247,8 @@ APP.loadCard = function(boardPosition) {
             playerObj.childExpense = childCost;
             document.getElementById("expenses-child").innerHTML = APP.display.numWithCommas(playerObj.childExpense);
 
-            APP.toast("家庭添丁！新增月支出 +$" + APP.display.numWithCommas(expense), "warn");
-            APP.log("生了孩子，月支出增加 $" + APP.display.numWithCommas(expense), "bad");
+            APP.toast(APP.i18n.msg('log.childBirth', { expense: APP.display.numWithCommas(expense) }), "warn");
+            APP.log(APP.i18n.msg('log.childBirth', { expense: APP.display.numWithCommas(expense) }), "bad");
 
             APP.finance.statement(APP.currentPlayerArrPos());
         }
@@ -2588,88 +2474,19 @@ APP.dreamPhase = {
     ]
 };
 
-APP.scenario = function(
-    jobTitle,
-    startingSalary,
-    startingSavings,
-    taxes,
-    mortgagePayment,
-    carPayment,
-    creditCardPayment,
-    retailPayment,
-    otherExpenses,
-    mortgage,
-    carLoan,
-    creditDebt,
-    retailDebt
-) {
-    this.jobTitle = jobTitle;
-    this.startingSalary = startingSalary;
-    this.startingSavings = startingSavings;
-    this.taxes = taxes;
-    this.mortgagePayment = mortgagePayment;
-
-    this.carPayment = carPayment;
-    this.creditCardPayment = creditCardPayment;
-    this.retailPayment = retailPayment;
-    this.otherExpenses = otherExpenses;
-    this.cash = 0;
-
-    this.mortgage = mortgage;
-    this.carLoan = carLoan;
-    this.creditDebt = creditDebt;
-    this.retailDebt = retailDebt;
-    this.position = 0;
-
-    this.charityTurns = 0;
-    this.childExpense = 0;
-    this.children = 0;
+APP.scenario = function(jobTitle) {
+    // 兼容旧的 13 参数构造方式；新代码统一传 SCENARIO_CHOICES 中的一条 13 元组。
+    var tuple = Array.isArray(jobTitle) ? jobTitle : Array.prototype.slice.call(arguments);
+    var player = CASHFLOW_CORE.engine.createPlayer(tuple);
+    Object.keys(player).forEach(function(key) {
+        this[key] = player[key];
+    }, this);
     this.name = APP.name(APP.currentPlayer);
-    this.totalIncome = 0;
-
-    this.totalExpenses = 0;
-    this.payday = 0;
-    this.assetIncome = 0;
-    this.passiveIncome = 0;
-    this.loans = 0;
-
-    this.loanPayment = 0;
-    this.boatLoan = 0;
-    this.boatPayment = 0;
-    this.downsizedTurns = 0;
-    this.stockAssets = [];
-
-    this.realEstateAssets = [];
-    this.businessAssets = [];
-    this.coinAssets = [];
-    this.personalAssets = [];
-    this.fastTrack = false;
-
-    this.fastTrackOption = false;
-    this.cashFlowDay = 0;
-    this.insurance = 0;
-    this.hasInsurance = false;
-    this.fastTrackAssets = [];
-
-    this.loanApproval = true;
-    this.mortgagePrepay = false;
 };
 
-APP.scenarioChoices = [
-    ["Airline Pilot", 9500, 400, 2350, 1300, 300, 660, 50, 2210, 143000, 15000, 22000, 1000],
-    ["Business Manager", 4600, 400, 910, 700, 120, 90, 50, 1000, 75000, 6000, 3000, 1000],
-    ["Doctor (MD)", 13200, 400, 3420, 1900, 380, 270, 50, 2880, 202000, 19000, 9000, 1000],
-    ["Engineer", 4900, 400, 1050, 700, 140, 120, 50, 1090, 75000, 7000, 4000, 1000],
-    ["Janitor", 1600, 560, 280, 200, 60, 60, 50, 300, 20000, 4000, 2000, 1000],
-    ["Lawyer", 7500, 400, 1830, 1100, 220, 180, 50, 1650, 115000, 11000, 6000, 1000],
-    ["Mechanic", 2000, 670, 360, 300, 60, 60, 50, 450, 31000, 3000, 2000, 1000],
-    ["Nurse", 3100, 480, 600, 400, 100, 90, 50, 710, 47000, 5000, 3000, 1000],
-    ["Police Officer", 3000, 520, 580, 400, 100, 60, 50, 690, 46000, 5000, 2000, 1000],
-    ["Secretary", 2500, 710, 460, 400, 80, 60, 50, 570, 38000, 4000, 2000, 1000],
-    ["Teacher (K-12)", 3300, 400, 630, 500, 100, 90, 50, 760, 50000, 5000, 3000, 1000],
-    ["Truck Driver", 2500, 750, 460, 400, 80, 60, 50, 570, 38000, 4000, 2000, 1000],
-    ["CEO", 24000, 60000, 7200, 1900, 800, 250, 50, 4200, 750000, 30000, 11000, 1000]
-];
+// 13 职业 × 13 元组：数据源收敛到 js/core/constants.js（SCENARIO_CHOICES），
+// 索引语义（0 职业名 / 1 月薪 / 2 初始储蓄 / 3-8 支出 / 9-12 负债本金）不可变更。
+APP.scenarioChoices = CASHFLOW_CORE.constants.SCENARIO_CHOICES;
 
 $(document).ready(function() {
     
@@ -2790,17 +2607,12 @@ $(document).ready(function() {
 });
 
 // Save Function
+// 存档结构（saveState / player array 双键）由 js/core/storage.js 生成，与旧版 100% 兼容
 function save() {
-    var saveState = {
-        players: APP.players,
-        pCount: APP.pCount,
-        turnCount: APP.turnCount,
-        currentPlayer: APP.currentPlayer,
-        dreamPhaseOn: APP.dreamPhase.dreamPhaseOn
-    };
+    var snap = CASHFLOW_CORE.storage.buildSnapshot(APP);
 
-    localStorage.setItem('saveState', JSON.stringify(saveState));
-    localStorage.setItem('player array', JSON.stringify(APP.players));
+    localStorage.setItem('saveState', snap.saveState);
+    localStorage.setItem('player array', snap.playerArray);
 
     //alert
     document.getElementById("alert").innerHTML = 'Game Saved!';
@@ -2809,14 +2621,19 @@ function save() {
 }
 
 function load(saveKey) {
-    var gameState = JSON.parse(localStorage.getItem('saveState'));
-    var players = JSON.parse(localStorage.getItem('player array'));
+    // 读取与迁移逻辑收敛到 js/core/storage.js（含旧档字段默认值补齐，无 DOM 依赖）
+    var state = CASHFLOW_CORE.storage.deserializeState(
+        localStorage.getItem('saveState'),
+        localStorage.getItem('player array')
+    );
 
-    APP.dreamPhase.dreamPhaseOn = gameState['dreamPhaseOn'];
-    APP.players = players;
-    APP.pCount = gameState['pCount'];
-    APP.turnCount = gameState['turnCount'];
-    APP.currentPlayer = gameState['currentPlayer'];
+    APP.dreamPhase.dreamPhaseOn = state.dreamPhaseOn;
+    APP.players = state.players;
+    APP.pCount = state.pCount;
+    APP.turnCount = state.turnCount;
+    APP.currentPlayer = state.currentPlayer;
+    // 快车道获胜结算依赖 remainingPlayers；读档后按未完成玩家数重建
+    APP.remainingPlayers = state.remainingPlayers;
 }
 
 function deleteSave(saveKey) {
@@ -2939,7 +2756,7 @@ APP.trade = {
             return;
         }
         if (player.fastTrack) {
-            APP.toast("快车道不支持玩家间交易", "warn");
+            APP.toast(APP.i18n.msg('toast.tradeFastTrackDisabled'), "warn");
             return;
         }
         var others = [];
@@ -2949,7 +2766,7 @@ APP.trade = {
             }
         }
         if (others.length === 0) {
-            APP.toast("没有其他玩家可以交易", "warn");
+            APP.toast(APP.i18n.msg('toast.tradeNoPlayers'), "warn");
             return;
         }
 
@@ -2971,7 +2788,7 @@ APP.trade = {
             });
         }
         if (assets.length === 0) {
-            APP.toast("你没有可交易的房产或企业", "warn");
+            APP.toast(APP.i18n.msg('toast.tradeNoAssets'), "warn");
             return;
         }
         this._assets = assets;
@@ -3043,7 +2860,7 @@ APP.trade = {
         var to = APP.players[p.to];
         if (accept) {
             if (to.cash < p.price) {
-                APP.toast(to.name + " 现金不足，交易取消", "warn");
+                APP.toast(APP.i18n.msg('toast.tradeInsufficientCash', { name: to.name }), "warn");
                 this.close();
                 return;
             }
@@ -3051,11 +2868,11 @@ APP.trade = {
             to.cash -= p.price;
             from.cash += p.price;
             to[p.assetKey].push(asset);
-            APP.toast("交易成交：" + from.name + " 以 $" + APP.display.numWithCommas(p.price) + " 把 " + p.label + " 卖给 " + to.name, "info");
-            APP.log("与 " + to.name + " 交易：" + p.label + " 成交价 $" + APP.display.numWithCommas(p.price), "good");
+            APP.toast(APP.i18n.msg('toast.tradeCompleted', { from: from.name, to: to.name, label: p.label, price: APP.display.numWithCommas(p.price) }), "info");
+            APP.log(APP.i18n.msg('log.tradeCompleted', { to: to.name, label: p.label, price: APP.display.numWithCommas(p.price) }), "good");
         } else {
-            APP.toast(to.name + " 拒绝了交易", "warn");
-            APP.log("交易被 " + to.name + " 拒绝", "");
+            APP.toast(APP.i18n.msg('toast.tradeRejected', { name: to.name }), "warn");
+            APP.log(APP.i18n.msg('log.tradeRejected', { name: to.name }), "");
         }
         APP.finance.statement();
         this.close();

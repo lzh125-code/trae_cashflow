@@ -1,3 +1,52 @@
+function cloneCardGroup(group) {
+    var copy = {};
+    if (!group) {
+        return copy;
+    }
+    for (var key in group) {
+        if (Object.prototype.hasOwnProperty.call(group, key)) {
+            copy[key] = group[key];
+        }
+    }
+    return copy;
+}
+
+var CARD_DECK_BASE = null;
+
+function getCardDeckBase() {
+    if (CARD_DECK_BASE === null) {
+        CARD_DECK_BASE = {};
+        if (typeof APP !== "undefined" && APP.cards) {
+            for (var group in APP.cards) {
+                if (Object.prototype.hasOwnProperty.call(APP.cards, group)) {
+                    CARD_DECK_BASE[group] = cloneCardGroup(APP.cards[group]);
+                }
+            }
+        }
+    }
+    return CARD_DECK_BASE;
+}
+
+function optionChecked(element, fallback) {
+    return element ? element.checked === true : fallback === true;
+}
+
+function optionValue(element, fallback) {
+    return element && element.value !== undefined ? element.value : fallback;
+}
+
+function setOptionChecked(element, value) {
+    if (element) {
+        element.checked = value;
+    }
+}
+
+function setOptionValue(element, value) {
+    if (element) {
+        element.value = value;
+    }
+}
+
 var OPTIONS = {
     playerNumber: document.getElementById("player-number"),
     slider: document.getElementById("start-savings-slide"),
@@ -22,248 +71,146 @@ var OPTIONS = {
 	noLoans: document.getElementById("oo-no-loans"),
 	manualDice: document.getElementById("oo-manual-dice"),
     checkState: function() {
-        if (this.smallRE.checked == true && this.bigRE.checked == true && this.stocks.checked == true && this.mutuals.checked == true && this.preferredStocks.checked == true && this.cds.checked == true && this.coins.checked == true && this.limitedPartnership.checked == true && this.companies.checked == true && this.startingSavings.value == 1 && this.kids.checked == false && this.paycheckDoodads.checked == false && this.instantFastTrack.checked == false && this.oneCentAway.checked == false && this.noLoans.checked == false && this.manualDice.checked == false) {
-            $("#default-game-indicator").css("color", "#FDD835");
-            $("#custom-game-indicator").css("color", "#4E342E");
-        } else {
-            $("#default-game-indicator").css("color", "#4E342E");
-            $("#custom-game-indicator").css("color", "#FDD835");
+        var smallRE = optionChecked(this.smallRE, true);
+        var bigRE = optionChecked(this.bigRE, true);
+        var stocks = optionChecked(this.stocks, true);
+        var mutuals = optionChecked(this.mutuals, true);
+        var preferredStocks = optionChecked(this.preferredStocks, true);
+        var cds = optionChecked(this.cds, true);
+        var coins = optionChecked(this.coins, true);
+        var limitedPartnership = optionChecked(this.limitedPartnership, true);
+        var companies = optionChecked(this.companies, true);
+        var savings = optionValue(this.startingSavings, "1");
+        var kids = optionChecked(this.kids);
+        var paycheckDoodads = optionChecked(this.paycheckDoodads);
+        var mortgagePrepay = optionChecked(this.mortgagePrepay);
+        var instantFastTrack = optionChecked(this.instantFastTrack);
+        var oneCentAway = optionChecked(this.oneCentAway);
+        var noLoans = optionChecked(this.noLoans);
+        var manualDice = optionChecked(this.manualDice);
+
+        var isDefault = smallRE && bigRE && stocks && mutuals && preferredStocks &&
+            cds && coins && limitedPartnership && companies && savings == 1 &&
+            !kids && !paycheckDoodads && !mortgagePrepay && !instantFastTrack &&
+            !oneCentAway && !noLoans && !manualDice;
+        var defaultIndicator = document.getElementById("default-game-indicator");
+        var customIndicator = document.getElementById("custom-game-indicator");
+        if (defaultIndicator && defaultIndicator.style) {
+            defaultIndicator.style.color = isDefault ? "#FDD835" : "#4E342E";
         }
-		
-		if (this.smallRE.checked == true &&
-			this.bigRE.checked == true &&
-			this.stocks.checked == false &&
-			this.mutuals.checked == true &&
-			this.preferredStocks.checked == false&&
-			this.cds.checked == true &&
-			this.coins.checked == true &&
-			this.limitedPartnership.checked == true&&
-			this.companies.checked == true &&
-			this.startingSavings.value == 0 &&
-			this.kids.checked == true &&
-			this.paycheckDoodads.checked == true &&
-			this.mortgagePrepay.checked == false &&
-			this.instantFastTrack.checked == false &&
-			this.oneCentAway.checked == false &&
-			this.noLoans.checked == false &&
-			this.manualDice.checked == false){
-			document.getElementById("custom-game-indicator").innerText = "Hard";
-		} else 		
-		if (this.smallRE.checked == true &&
-			this.bigRE.checked == true &&
-			this.stocks.checked == true &&
-			this.mutuals.checked == true &&
-			this.preferredStocks.checked == false&&
-			this.cds.checked == false &&
-			this.coins.checked == false &&
-			this.limitedPartnership.checked == true&&
-			this.companies.checked == true &&
-			this.startingSavings.value == 3 &&
-			this.kids.checked == false &&
-			this.paycheckDoodads.checked == false &&
-			this.mortgagePrepay.checked == true &&
-			this.instantFastTrack.checked == false &&
-			this.oneCentAway.checked == false &&
-			this.noLoans.checked == true &&
-			this.manualDice.checked == false){
-			document.getElementById("custom-game-indicator").innerText = "Fast";
-		} else {
-			document.getElementById("custom-game-indicator").innerText = "Custom";
-		}
+        if (customIndicator && customIndicator.style) {
+            customIndicator.style.color = isDefault ? "#4E342E" : "#FDD835";
+        }
 
-		var modeIndicator = document.getElementById("custom-game-indicator");
-		modeIndicator.dataset.mode = modeIndicator.innerText;
+        var isHard = smallRE && bigRE && !stocks && mutuals && !preferredStocks &&
+            cds && coins && limitedPartnership && companies && savings == 0 &&
+            kids && paycheckDoodads && !mortgagePrepay && !instantFastTrack &&
+            !oneCentAway && !noLoans && !manualDice;
+        var isFast = smallRE && bigRE && stocks && mutuals && !preferredStocks &&
+            !cds && !coins && limitedPartnership && companies && savings == 3 &&
+            !kids && !paycheckDoodads && mortgagePrepay && !instantFastTrack &&
+            !oneCentAway && noLoans && !manualDice;
+        var mode = isHard ? "Hard" : (isFast ? "Fast" : "Custom");
+        if (customIndicator) {
+            customIndicator.innerText = mode;
+            if (customIndicator.dataset) {
+                customIndicator.dataset.mode = mode;
+            }
+        }
 
-		if (this.slider.value == 0) {
-            OPTIONS.output.innerHTML = "None";
-        } else if (this.slider.value == 1) {
-            OPTIONS.output.innerHTML = "Normal";
-        } else if (this.slider.value == 2) {
-            OPTIONS.output.innerHTML = "Salary";
-        } else if (this.slider.value == 3) {
-            OPTIONS.output.innerHTML = "2x Salary";
+        var sliderValue = optionValue(this.slider, savings);
+        var outputText = sliderValue == 0 ? "None" :
+            sliderValue == 1 ? "Normal" :
+            sliderValue == 2 ? "Salary" :
+            sliderValue == 3 ? "2x Salary" : "";
+        if (this.output) {
+            this.output.innerHTML = outputText;
         }
     },
     defaultOptions: function() {
-        this.smallRE.checked = true;
-        this.bigRE.checked = true;
-        this.stocks.checked = true;
-        this.mutuals.checked = true;
-		this.preferredStocks.checked = true;
-        this.cds.checked = true;
-        this.coins.checked = true;
-        this.limitedPartnership.checked = true;
-        this.companies.checked = true;
-        this.startingSavings.value = 1;
-        this.kids.checked = false;
-        this.paycheckDoodads.checked = false;
-        this.mortgagePrepay.checked = false;
-		this.instantFastTrack.checked = false;
-		this.oneCentAway.checked = false;
-		this.noLoans.checked = false;
+        setOptionChecked(this.smallRE, true);
+        setOptionChecked(this.bigRE, true);
+        setOptionChecked(this.stocks, true);
+        setOptionChecked(this.mutuals, true);
+        setOptionChecked(this.preferredStocks, true);
+        setOptionChecked(this.cds, true);
+        setOptionChecked(this.coins, true);
+        setOptionChecked(this.limitedPartnership, true);
+        setOptionChecked(this.companies, true);
+        setOptionValue(this.startingSavings, 1);
+        setOptionChecked(this.kids, false);
+        setOptionChecked(this.paycheckDoodads, false);
+        setOptionChecked(this.mortgagePrepay, false);
+        setOptionChecked(this.instantFastTrack, false);
+        setOptionChecked(this.oneCentAway, false);
+        setOptionChecked(this.noLoans, false);
+        setOptionChecked(this.manualDice, false);
 
         OPTIONS.checkState();
     },
     setup: function() {
-        // if an asset is unchecked delete
-        if (this.smallRE.checked == false) {
-            // remove deals from cards object
-            for (var i = 1; i <= 13; i++) {
-                var deal = "realEstateS" + String(i);
-                delete APP.cards.smallDeal[deal];
-            }
-            delete APP.cards.smallDeal.propertyDamage;
+        // 每次配置都从原始牌库重建本局工作副本，避免 delete 永久破坏 APP.cards
+        // 过滤逻辑由 js/core/cards.js 的 createDeck 承担（零 DOM 纯函数，可单测）
+        var deckBase = getCardDeckBase();
+        var deck = CASHFLOW_CORE.cards.createDeck({
+            smallRE: optionChecked(this.smallRE, true),
+            bigRE: optionChecked(this.bigRE, true),
+            stocks: optionChecked(this.stocks, true),
+            mutuals: optionChecked(this.mutuals, true),
+            preferredStocks: optionChecked(this.preferredStocks, true),
+            cds: optionChecked(this.cds, true),
+            coins: optionChecked(this.coins, true),
+            limitedPartnership: optionChecked(this.limitedPartnership, true),
+            companies: optionChecked(this.companies, true)
+        }, deckBase);
+        APP.cards.smallDeal = deck.smallDeal;
+        APP.cards.bigDeal = deck.bigDeal;
+        APP.cards.offer = deck.offer;
+        APP.cards.doodad = deck.doodad;
 
-            // delete related offers
-            delete APP.cards.offer.offer35;
-
+        var manualDiceInput = document.getElementById("manual-dice-input");
+        if (manualDiceInput && manualDiceInput.style) {
+            manualDiceInput.style.display = optionChecked(this.manualDice) ? 'block' : 'none';
         }
-        if (this.bigRE.checked == false) {
-            for (var i = 1; i <= 33; i++) {
-                var deal = "realEstateB" + String(i);
-                delete APP.cards.bigDeal[deal];
-            }
-            delete APP.cards.bigDeal.propertyDamage1;
-            delete APP.cards.bigDeal.propertyDamage2;
-
-            delete APP.cards.offer.offer2;
-            delete APP.cards.offer.offer3;
-            delete APP.cards.offer.offer4;
-            delete APP.cards.offer.offer7;
-            delete APP.cards.offer.offer9;
-            delete APP.cards.offer.offer15;
-            delete APP.cards.offer.offer17;
-            delete APP.cards.offer.offer18;
-            delete APP.cards.offer.offer20;
-            delete APP.cards.offer.offer21;
-            delete APP.cards.offer.offer23;
-            delete APP.cards.offer.offer27;
-            delete APP.cards.offer.offer34;
-            delete APP.cards.offer.offer36;
-            delete APP.cards.offer.offer40;
-            delete APP.cards.offer.offer41;
-        }
-        if (this.stocks.checked == false) {
-            delete APP.cards.smallDeal.stockSplit1;
-            delete APP.cards.smallDeal.stockSplit2;
-            delete APP.cards.smallDeal.stockSplit3;
-            delete APP.cards.smallDeal.stockSplit4;
-            delete APP.cards.smallDeal.stock001;
-            delete APP.cards.smallDeal.stock002;
-            delete APP.cards.smallDeal.stock003;
-            delete APP.cards.smallDeal.stock004;
-            delete APP.cards.smallDeal.stock005;
-            delete APP.cards.smallDeal.stock006;
-            delete APP.cards.smallDeal.stock007;
-            delete APP.cards.smallDeal.stock008;
-            delete APP.cards.smallDeal.stock101;
-            delete APP.cards.smallDeal.stock102;
-            delete APP.cards.smallDeal.stock103;
-            delete APP.cards.smallDeal.stock104;
-            delete APP.cards.smallDeal.stock105;
-            delete APP.cards.smallDeal.stock106;
-            delete APP.cards.smallDeal.stock107;
-            delete APP.cards.smallDeal.stock108;
-            delete APP.cards.smallDeal.stock201;
-            delete APP.cards.smallDeal.stock202;
-            delete APP.cards.smallDeal.stock203;
-            delete APP.cards.smallDeal.stock204;
-            delete APP.cards.smallDeal.stock205;
-            delete APP.cards.smallDeal.stock206;
-            delete APP.cards.smallDeal.stock207;
-            delete APP.cards.smallDeal.stock208;
-        }
-        if (this.mutuals.checked == false) {
-            delete APP.cards.smallDeal.mutual01;
-            delete APP.cards.smallDeal.mutual02;
-            delete APP.cards.smallDeal.mutual03;
-            delete APP.cards.smallDeal.mutual04;
-            delete APP.cards.smallDeal.mutual05;
-        }
-        if (this.preferredStocks.checked == false) {
-			 delete APP.cards.smallDeal.preferredStock1;
-            delete APP.cards.smallDeal.preferredStock2;
-		}
-		if (this.cds.checked == false) {
-            delete APP.cards.smallDeal.cd1;
-            delete APP.cards.smallDeal.cd2;
-        }
-        if (this.coins.checked == false) {
-            delete APP.cards.smallDeal.coin1;
-            delete APP.cards.smallDeal.coin2;
-
-            delete APP.cards.offer.offer43;
-            delete APP.cards.offer.offer44;
-        }
-        if (this.limitedPartnership.checked == false) {
-            delete APP.cards.bigDeal.limitedPartnershipB1;
-            delete APP.cards.bigDeal.limitedPartnershipB2;
-            delete APP.cards.bigDeal.limitedPartnershipB3;
-            delete APP.cards.bigDeal.limitedPartnershipB4;
-
-            delete APP.cards.offer.offer29;
-            delete APP.cards.offer.offer30;
-            delete APP.cards.offer.offer31;
-        }
-        if (this.companies.checked == false) {
-            delete APP.cards.smallDeal.companyS1;
-            delete APP.cards.smallDeal.companyS2;
-            delete APP.cards.bigDeal.automatedBusinessB1;
-            delete APP.cards.bigDeal.automatedBusinessB2;
-            delete APP.cards.bigDeal.automatedBusinessB3;
-            delete APP.cards.offer.offer32;
-            delete APP.cards.offer.offer33;
-            delete APP.cards.offer.offer38;
-            delete APP.cards.offer.offer42;
-        }
-		if (this.manualDice.checked == true) {
-			//replace roll button with roll input
-			document.getElementById("manual-dice-input").style.display = 'block';
-		} else {
-			document.getElementById("manual-dice-input").style.display = 'none';
-			
-		}
 		//loop through all players to apply game settings
         for (var j = 0; j < APP.players.length; j++) {
             var player = APP.players[j];
+            if (!player || !player.jobTitle) {
+                continue;
+            }
 
+            var startingSavings = optionValue(this.startingSavings, "1");
             //set starting savings
-            if (this.startingSavings.value == 0) {
+            if (startingSavings == 0) {
                 player.cash = 0;
-            } else if (this.startingSavings.value == 1) {
+            } else if (startingSavings == 1) {
                 player.cash = player.jobTitle[2];
-            } else if (this.startingSavings.value == 2) {
+            } else if (startingSavings == 2) {
                 player.cash = player.jobTitle[1];
-            } else if (this.startingSavings.value == 3) {
+            } else if (startingSavings == 3) {
                 player.cash = player.jobTitle[1] * 2;
             }
 
             //set kid limit on or off
-            if (this.kids.checked == true) {
-                player.kidLimit = false;
-            } else {
-                player.kidLimit = true;
-            }
-			
+            player.kidLimit = !optionChecked(this.kids);
+
 			// mortgage prepay
-			if (this.mortgagePrepay.checked == true) {
-				player.mortgagePrepay = true;
-			}
+			player.mortgagePrepay = optionChecked(this.mortgagePrepay);
 		
 			// instant fast track		
-			if (this.instantFastTrack.checked == true) {		
+			if (optionChecked(this.instantFastTrack)) {
 				player.fastTrackOption = true;
 
 				$("#roll-btn").hide();
 			}
 			
 			// one cent away
-			if (this.oneCentAway.checked == true) {		
+			if (optionChecked(this.oneCentAway)) {
 				player.cash = 999999;
 			}
 			
 			//start with no loans
-			if (this.noLoans.checked == true) {
+			if (optionChecked(this.noLoans)) {
 				//set loans to 0
 				player.jobTitle[9] = 0;
 				player.jobTitle[10] = 0;
@@ -285,7 +232,7 @@ var OPTIONS = {
             var playerCheck = String("po-insurance-p" + k);
             var check = document.getElementById(playerCheck);
 
-            if (check.checked == true) {
+            if (player && check && check.checked === true) {
                 player.hasInsurance = true;
 
                 APP.finance.getInsurance(playerArrPos);
@@ -294,53 +241,56 @@ var OPTIONS = {
 	},
 	selectGameMode: function() {
 		var title = document.getElementById("custom-game-indicator");
-		var currentMode = title.dataset.mode || title.innerText;
-		
+		if (!title) {
+			return;
+		}
+		var currentMode = title.dataset && title.dataset.mode ? title.dataset.mode : title.innerText;
+
 		if (currentMode == "Custom"){
 			//fast track mode
 			$(title).text("Fast");
-			
-			this.smallRE.checked = true;
-			this.bigRE.checked = true;
-			this.stocks.checked = true;
-			this.mutuals.checked = true;
-			this.preferredStocks.checked = false;
-			this.cds.checked = false;
-			this.coins.checked = false;
-			this.limitedPartnership.checked = true;
-			this.companies.checked = true;
-			this.startingSavings.value = 3;
-			this.kids.checked = false;
-			this.paycheckDoodads.checked = false;
-			this.mortgagePrepay.checked = true;
-			this.instantFastTrack.checked = false;
-			this.oneCentAway.checked = false;
-			this.noLoans.checked = true;
-			this.manualDice.checked = false;
-			
+
+			setOptionChecked(this.smallRE, true);
+			setOptionChecked(this.bigRE, true);
+			setOptionChecked(this.stocks, true);
+			setOptionChecked(this.mutuals, true);
+			setOptionChecked(this.preferredStocks, false);
+			setOptionChecked(this.cds, false);
+			setOptionChecked(this.coins, false);
+			setOptionChecked(this.limitedPartnership, true);
+			setOptionChecked(this.companies, true);
+			setOptionValue(this.startingSavings, 3);
+			setOptionChecked(this.kids, false);
+			setOptionChecked(this.paycheckDoodads, false);
+			setOptionChecked(this.mortgagePrepay, true);
+			setOptionChecked(this.instantFastTrack, false);
+			setOptionChecked(this.oneCentAway, false);
+			setOptionChecked(this.noLoans, true);
+			setOptionChecked(this.manualDice, false);
+
 			this.checkState();
 		} else if (currentMode == "Fast"){
 			//hard mode
 			$(title).text("Hard");
 
-			this.smallRE.checked = true;
-			this.bigRE.checked = true;
-			this.stocks.checked = false;
-			this.mutuals.checked = true;
-			this.preferredStocks.checked = false;
-			this.cds.checked = true;
-			this.coins.checked = true;
-			this.limitedPartnership.checked = true;
-			this.companies.checked = true;
-			this.startingSavings.value = 0;
-			this.kids.checked = true;
-			this.paycheckDoodads.checked = true;
-			this.mortgagePrepay.checked = false;
-			this.instantFastTrack.checked = false;
-			this.oneCentAway.checked = false;
-			this.noLoans.checked = false;
-			this.manualDice.checked = false;
-			
+			setOptionChecked(this.smallRE, true);
+			setOptionChecked(this.bigRE, true);
+			setOptionChecked(this.stocks, false);
+			setOptionChecked(this.mutuals, true);
+			setOptionChecked(this.preferredStocks, false);
+			setOptionChecked(this.cds, true);
+			setOptionChecked(this.coins, true);
+			setOptionChecked(this.limitedPartnership, true);
+			setOptionChecked(this.companies, true);
+			setOptionValue(this.startingSavings, 0);
+			setOptionChecked(this.kids, true);
+			setOptionChecked(this.paycheckDoodads, true);
+			setOptionChecked(this.mortgagePrepay, false);
+			setOptionChecked(this.instantFastTrack, false);
+			setOptionChecked(this.oneCentAway, false);
+			setOptionChecked(this.noLoans, false);
+			setOptionChecked(this.manualDice, false);
+
 			this.checkState();
 		} else if (currentMode == "Hard"){
 			$(title).text("Custom");

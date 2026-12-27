@@ -4,7 +4,7 @@
         <title>CashFlow Js</title>
 
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="keywords" content="cashflow, cashflowjs, game, board, play, cash, flow, single, player, investing, assets, liabilities">
 	    <meta name="description" content="CashFlow JS">
 	    <meta name="author" content="Samuel Wright">
@@ -13,6 +13,7 @@
         <link href="https://fonts.googleapis.com/css?family=Roboto|Lato|Montserrat|Quattrocento" rel="stylesheet">
         <link rel="stylesheet" type="text/css" href="css/style.css">
         <link rel="stylesheet" type="text/css" href="css/background-svg.css">
+        <link rel="stylesheet" type="text/css" href="css/dashboard.css">
     </head>
     
     <!-- Google tag for Google Analytics -->
@@ -949,7 +950,7 @@
                                             Buy</button>
                                             <button class="card-btn" id="ft-pass-btn" onclick="FASTTRACK.finishTurn();">
                                             Pass</button>
-                                            <button class="card-btn" id="ft-win-continue-btn" onclick="FASTTRACK.winGame();">
+                                            <button class="card-btn" id="ft-win-continue-btn" onclick="FASTTRACK.finishTurn();">
                                             Continue</button>
                                             <button class="card-btn" id="trade-btn" onclick="APP.trade.open();">
                                             TRADE</button>
@@ -1278,6 +1279,14 @@
         <script type="text/javascript" src="http://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js"></script>
         -->
     <script type="text/javascript" src="src/jquery-3.4.1.js"></script>
+    <!-- js/core/**：零 DOM 纯逻辑核心引擎（UMD），先于业务脚本加载 -->
+    <script src="js/core/constants.js"></script>
+    <script src="js/core/finance.js"></script>
+    <script src="js/core/engine.js"></script>
+    <script src="js/core/cards.js"></script>
+    <script src="js/core/storage.js"></script>
+    <script src="js/core/ai.js"></script>
+    <script src="js/core/i18n.js"></script>
     <script  src="js/index.js"></script>
     <script  src="js/fasttrack.js"></script>
     <script  src="js/cards.js"></script>
@@ -1288,4 +1297,7 @@
     <script src="js/i18n-fasttrack.js"></script>
     <script src="js/i18n-cards.js"></script>
     <script src="js/i18n-game.js"></script>
+    <script src="js/dashboard-viewmodel.js"></script>
+    <script src="js/i18n-dashboard.js"></script>
+    <script src="js/dashboard.js"></script>
 </html>

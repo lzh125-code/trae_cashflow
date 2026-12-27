@@ -1183,6 +1183,7 @@ APP.display = {
                     $("#done-btn").hide();
 
                     // 记录被点击的金币条目，卖出时按它结算
+                    APP.currentSettlement = APP.settlementOffer;
                     APP.currentSettlementIndex = parseInt(j, 10);
 
                     $("#settlement-card").show();
