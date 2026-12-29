@@ -116,7 +116,7 @@ currentSettlement, settlementOffer, remainingPlayers, locale
 
 ### 1280×800 桌面
 
-![桌面仪表盘](desktop-1280x800.png)
+![桌面仪表盘](../../temp/desktop-1280x800.png)
 
 - 三栏实际宽度约为 `324 / 572 / 305px`。
 - 页面横向宽度为 1280，无横向溢出。
@@ -125,7 +125,7 @@ currentSettlement, settlementOffer, remainingPlayers, locale
 
 ### 375×812 H5
 
-![H5 仪表盘](h5-375x812.png)
+![H5 仪表盘](../../temp/h5-375x812.png)
 
 - 页面横向宽度为 375，无横向溢出。
 - 收支、资产、日志抽屉内容宽度为 373/373，无内部横向裁切。

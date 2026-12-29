@@ -273,7 +273,7 @@ body.cf-dashboard-on #player-list-table {
 body.cf-dashboard-on .table-row-player {
     display: grid;
     grid-template-columns: 30px minmax(54px, 1fr);
-    grid-template-rows: auto 4px;
+    grid-template-rows: auto auto 4px;
     align-items: center;
     gap: 3px 7px;
     box-sizing: border-box;
@@ -317,6 +317,7 @@ body.cf-dashboard-on .cf-player-avatar {
 
 body.cf-dashboard-on .cf-player-progress {
     grid-column: 1 / -1;
+    grid-row: 3;
     display: block;
     height: 4px;
     overflow: hidden;
@@ -1341,4 +1342,3500 @@ body.cf-dashboard-on #toast-container {
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
     }
+}
+
+/* ===== Step 4a 环形棋盘 / 吉祥物 / 事件卡 / 快车道公路（仅仪表盘模式） ===== */
+
+body.cf-dashboard-on .cf-player-sub {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--cf-muted);
+    font-size: 9px;
+    font-variant-numeric: var(--cf-tabular);
+    line-height: 1.2;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* --- 舞台布局：环盘 + 事件卡自适应并排 --- */
+body.cf-dashboard-on .cf-stage-hero-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 10px;
+    align-items: start;
+    margin-bottom: 8px;
+}
+
+body.cf-dashboard-on .cf-stage-hero {
+    position: relative;
+    min-width: 0;
+}
+
+/* --- 环形棋盘 --- */
+body.cf-dashboard-on .cf-ring-board {
+    position: relative;
+    box-sizing: border-box;
+    width: min(360px, 100%);
+    aspect-ratio: 1;
+    margin: 0 auto;
+    border-radius: 50%;
+    overflow: visible;
+    background:
+        radial-gradient(circle at 50% 38%, rgba(44, 38, 76, .9), rgba(13, 9, 28, .95) 72%),
+        url("../assets/bg/city-skyline.webp") center / cover no-repeat;
+    border: 1px solid rgba(216, 180, 90, .55);
+    box-shadow:
+        0 0 0 6px rgba(216, 180, 90, .22),
+        0 14px 36px rgba(4, 2, 12, .5),
+        inset 0 0 70px rgba(0, 0, 0, .6);
+}
+
+body.cf-dashboard-on .cf-ring-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf-ring-tokens {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf-ring-token {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    object-fit: contain;
+    transition: left .1s linear, top .1s linear;
+}
+
+body.cf-dashboard-on .cf-ring-token-1 {
+    filter: hue-rotate(255deg) saturate(1.4) brightness(1.05) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+body.cf-dashboard-on .cf-ring-token-2 {
+    filter: hue-rotate(135deg) saturate(1.4) brightness(1.05) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+body.cf-dashboard-on .cf-ring-token-3 {
+    filter: saturate(1.4) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+body.cf-dashboard-on .cf-ring-token-4 {
+    filter: brightness(.32) saturate(.4) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+body.cf-dashboard-on .cf-ring-token-5 {
+    filter: hue-rotate(85deg) saturate(1.4) brightness(1.05) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+body.cf-dashboard-on .cf-ring-token-6 {
+    filter: hue-rotate(310deg) saturate(1.3) brightness(1.05) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+body.cf-dashboard-on .cf-ring-token-7 {
+    filter: hue-rotate(165deg) saturate(1.5) brightness(1.05) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+body.cf-dashboard-on .cf-ring-token-8 {
+    filter: brightness(1.9) saturate(.35) drop-shadow(0 1px 2px rgba(0, 0, 0, .7));
+}
+
+/* --- 中央骰盘 --- */
+body.cf-dashboard-on .cf-ring-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    box-sizing: border-box;
+    width: 44%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: 1px solid rgba(216, 180, 90, .5);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 30%, rgba(70, 58, 110, .92), rgba(19, 13, 40, .96) 74%);
+    box-shadow: inset 0 0 32px rgba(0, 0, 0, .55), 0 0 0 5px rgba(216, 180, 90, .12);
+    color: #f6edda;
+    text-align: center;
+}
+
+body.cf-dashboard-on .cf-ring-avatar {
+    display: none;
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--cf-gold);
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+body.cf-dashboard-on .cf-ring-dice {
+    font-size: 24px;
+    line-height: 1.15;
+}
+
+body.cf-dashboard-on .cf-ring-player {
+    max-width: 88%;
+    overflow-wrap: anywhere;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+body.cf-dashboard-on .cf-ring-roll {
+    box-sizing: border-box;
+    min-height: 30px;
+    padding: 4px 14px;
+    border: 1px solid var(--cf-gold);
+    border-radius: 16px;
+    background: linear-gradient(#fff6e0, #e6cf9c);
+    color: #4a3520;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
+body.cf-dashboard-on .cf-ring-roll:disabled {
+    cursor: not-allowed;
+    opacity: .45;
+}
+
+body.cf-dashboard-on .cf-ring-ft-chip {
+    max-width: 90%;
+    overflow-wrap: anywhere;
+    color: #cfc5df;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+/* --- 吉祥物 --- */
+body.cf-dashboard-on .cf-mascot {
+    position: absolute;
+    top: 24%;
+    height: 60%;
+    margin: 0;
+    display: flex;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 3;
+}
+
+body.cf-dashboard-on .cf-mascot-left {
+    left: -14%;
+    justify-content: flex-start;
+}
+
+body.cf-dashboard-on .cf-mascot-right {
+    right: -14%;
+    justify-content: flex-end;
+}
+
+body.cf-dashboard-on .cf-mascot img {
+    height: 100%;
+    width: auto;
+    max-width: none;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .55));
+}
+
+body.cf-dashboard-on .cf-mascot-bubble {
+    position: absolute;
+    top: 4%;
+    max-width: 118px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: var(--cf-paper-raised);
+    color: var(--cf-text);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+
+body.cf-dashboard-on .cf-mascot-bubble::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+}
+
+body.cf-dashboard-on .cf-mascot-left .cf-mascot-bubble {
+    left: calc(100% + 4px);
+}
+
+body.cf-dashboard-on .cf-mascot-left .cf-mascot-bubble::before {
+    right: 100%;
+    border-right: 7px solid var(--cf-paper-raised);
+}
+
+body.cf-dashboard-on .cf-mascot-right .cf-mascot-bubble {
+    right: calc(100% + 4px);
+}
+
+body.cf-dashboard-on .cf-mascot-right .cf-mascot-bubble::before {
+    left: 100%;
+    border-left: 7px solid var(--cf-paper-raised);
+}
+
+/* --- 事件卡：丝带横幅 + 插画 --- */
+body.cf-dashboard-on .cf-event-card {
+    min-width: 0;
+}
+
+body.cf-dashboard-on .cf-ribbon {
+    position: relative;
+    box-sizing: border-box;
+    margin: 2px 0 0;
+    padding: 7px 28px;
+    background: linear-gradient(180deg, #f0c96b, #cfa13f);
+    color: #3d2c12;
+    font-family: "Montserrat", "Roboto", "Microsoft YaHei", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    line-height: 1.1;
+    text-align: center;
+    text-transform: uppercase;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
+}
+
+body.cf-dashboard-on .cf-ribbon::before,
+body.cf-dashboard-on .cf-ribbon::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 15px;
+    background: linear-gradient(180deg, #e2b45a, #a8812f);
+}
+
+body.cf-dashboard-on .cf-ribbon::before {
+    left: -7px;
+    transform: skew(-18deg);
+}
+
+body.cf-dashboard-on .cf-ribbon::after {
+    right: -7px;
+    transform: skew(18deg);
+}
+
+body.cf-dashboard-on .cf-ribbon-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+body.cf-dashboard-on .cf-event-illustration {
+    box-sizing: border-box;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 128px;
+    border-radius: 0 0 10px 10px;
+}
+
+body.cf-dashboard-on .cf-event-illustration.cf-illustration-empty {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount {
+    margin-top: 8px;
+}
+
+/* --- 快车道公路（抽屉内） --- */
+body.cf-dashboard-on .cf-road-mount {
+    margin: 6px 0 10px;
+}
+
+body.cf-dashboard-on .cf-road-hero {
+    box-sizing: border-box;
+    padding: 8px;
+    border: 1px solid var(--cf-gold-soft);
+    border-radius: 10px;
+    background:
+        linear-gradient(180deg, rgba(12, 9, 26, .42), rgba(12, 9, 26, .18)),
+        url("../assets/bg/fasttrack-scenery.webp") center / cover no-repeat, #1b1430;
+}
+
+body.cf-dashboard-on .cf-road-strip {
+    display: flex;
+    gap: 2px;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    background: rgba(8, 6, 20, .55);
+    border-radius: 8px;
+}
+
+body.cf-dashboard-on .cf-road-cell {
+    position: relative;
+    flex: 0 0 26px;
+    box-sizing: border-box;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, .28);
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+body.cf-dashboard-on .cf-road-cell.cf-road-current {
+    outline: 2px solid var(--cf-gold);
+    outline-offset: 1px;
+}
+
+body.cf-dashboard-on .cf-road-car {
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1px solid rgba(0, 0, 0, .65);
+    border-radius: 50%;
+    background: var(--car-color, #fff);
+    transform: translateX(-50%);
+}
+
+body.cf-dashboard-on .cf-road-preview {
+    margin-top: 8px;
+}
+
+body.cf-dashboard-on .cf-road-preview-title {
+    margin: 0 0 5px;
+    color: #4b3522;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+body.cf-dashboard-on .cf-road-preview-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+body.cf-dashboard-on .cf-road-preview-list li {
+    padding: 3px 8px;
+    border: 1px solid var(--cf-line);
+    border-radius: 12px;
+    background: rgba(216, 180, 90, .14);
+    color: var(--cf-text);
+    font-size: 10px;
+    font-weight: 600;
+    font-variant-numeric: var(--cf-tabular);
+}
+
+/* 快车道棋子换跑车（仅经典快车道棋盘内） */
+body.cf-dashboard-on #board2 div[id^="player"][id$="-piece"] {
+    box-sizing: border-box;
+    width: 24px !important;
+    height: 24px !important;
+    background-image: url("../assets/fasttrack/sports-car.webp") !important;
+    background-size: contain !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    color: transparent !important;
+}
+
+@media (max-width: 767px) {
+    body.cf-dashboard-on .cf-stage-hero-wrap {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.cf-dashboard-on .cf-ring-board {
+        width: min(300px, 100%);
+    }
+
+    body.cf-dashboard-on .cf-mascot-bubble {
+        display: none;
+    }
+
+    body.cf-dashboard-on .cf-event-illustration {
+        max-height: 96px;
+    }
+
+    body.cf-dashboard-on #board2 div[id^="player"][id$="-piece"] {
+        width: 20px !important;
+        height: 20px !important;
+    }
+}
+
+/* === 第一批：P0 网格防塌 + 主舞台状态切换（棋盘态 A / 事件卡态 B / 公路态 C / 梦想态） === */
+body.cf-dashboard-on #finance-box {
+    display: none !important;
+}
+
+body.cf-dashboard-on .cf-stage > * {
+    flex-shrink: 0;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount {
+    margin-top: 4px;
+}
+
+body.cf-dashboard-on .cf-hide-dream #dream-choices {
+    display: none !important;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount #turn-info-box {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 2px 0 !important;
+    padding: 4px 8px !important;
+    overflow: visible !important;
+    background: transparent;
+    text-align: center;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount #turn-info-box h2 {
+    margin: 4px 0;
+    font-size: 17px;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount #turn-info-box h3 {
+    margin: 4px 0;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount #turn-info-box p {
+    margin: 5px 0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount #turn-info-box table {
+    margin: 6px auto;
+    border-collapse: collapse;
+}
+
+body.cf-dashboard-on .cf-turn-info-mount #turn-info-box td {
+    padding: 3px 10px;
+    font-size: 13px;
+}
+
+body.cf-dashboard-on #repay-borrow-btns button {
+    min-height: 38px;
+    margin: 4px 6px;
+    padding: 6px 14px;
+    border: 1px solid rgba(216, 180, 90, .55);
+    border-radius: 8px;
+    background: #3d2f6b;
+    color: #fbf4e4;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+body.cf-dashboard-on #repay-borrow-btns button:hover {
+    background: #4d3d85;
+}
+
+/* 棋盘态 A：环盘居中为主角，下方紧凑回合提示 + 真实游戏按钮，一屏内完整展示 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] .cf-stage-hero-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2px;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] .cf-ring-board {
+    width: min(330px, 35vh);
+    min-width: 240px;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] .cf-stage-road-slot,
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] .cf-event-card {
+    display: none;
+}
+
+/* 梦想选择态：只展示梦想卡与梦想选择器，不叠棋盘和空 turn-info */
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] .cf-stage-hero-wrap,
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] .cf-stage-road-slot {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] .cf-event-card {
+    display: block;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] .cf-event-illustration {
+    height: 144px;
+    max-height: 144px;
+    aspect-ratio: auto;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #turn-info-box {
+    display: none !important;
+}
+
+/* 事件卡态 B：切换为大号事件卡主角，环盘退场（底部仍可“展开棋盘”查看原棋盘） */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-stage-hero-wrap,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-stage-road-slot {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-event-card {
+    display: block;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-event-illustration {
+    height: 172px;
+    max-height: 172px;
+    aspect-ratio: auto;
+}
+
+/* 公路态 C：快车道玩家回合时舞台切换为公路，有卡面时公路与卡紧凑同屏 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"] .cf-stage-hero-wrap {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"] .cf-stage-road-slot {
+    display: block;
+    margin-bottom: 8px;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"] .cf-stage-road-slot .cf-road-strip {
+    flex-wrap: wrap;
+    overflow-x: visible;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"] .cf-stage-road-slot .cf-road-cell {
+    flex: 1 1 22px;
+    min-width: 22px;
+    height: 28px;
+    font-size: 12px;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"][data-cf-has-card="1"] .cf-event-card {
+    display: block;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"][data-cf-has-card="1"] .cf-event-illustration {
+    height: 116px;
+    max-height: 116px;
+    aspect-ratio: auto;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"][data-cf-has-card="0"] .cf-event-card {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-deal-meta[hidden] {
+    display: none !important;
+}
+
+body.cf-dashboard-on .cf-stage-actions {
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 0;
+}
+
+body.cf-dashboard-on .cf-stage-actions #card-btns button,
+body.cf-dashboard-on .cf-stage-actions #finish-turn-container button {
+    max-width: none;
+    min-width: 112px;
+    min-height: 44px;
+    margin: 3px 4px;
+    padding: 8px 16px;
+    border: 1px solid rgba(216, 180, 90, .6) !important;
+    border-radius: 9px !important;
+    background: linear-gradient(180deg, #4b3b82, #342660) !important;
+    color: #fbf4e4 !important;
+    font-size: 14px !important;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(30, 18, 60, .25);
+}
+
+body.cf-dashboard-on .cf-stage-actions #card-btns button:hover:not(:disabled),
+body.cf-dashboard-on .cf-stage-actions #finish-turn-container button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #5b499b, #413176) !important;
+}
+
+body.cf-dashboard-on .cf-stage-actions #card-btns button:disabled {
+    opacity: .5;
+}
+
+body.cf-dashboard-on .cf-board-toggle {
+    align-self: center;
+    min-width: 148px;
+    margin-top: 4px;
+}
+
+/* 吉祥物气泡：改为头顶固定宽横向气泡，修复 left:100%+4px 超出包含块导致的竖条 */
+body.cf-dashboard-on .cf-mascot {
+    top: 29%;
+}
+
+body.cf-dashboard-on .cf-mascot-bubble,
+body.cf-dashboard-on .cf-mascot-left .cf-mascot-bubble,
+body.cf-dashboard-on .cf-mascot-right .cf-mascot-bubble {
+    top: auto;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    right: auto;
+    width: 128px;
+    max-width: 128px;
+    padding: 6px 9px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    line-height: 1.35;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .28);
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf-mascot-bubble::before,
+body.cf-dashboard-on .cf-mascot-left .cf-mascot-bubble::before,
+body.cf-dashboard-on .cf-mascot-right .cf-mascot-bubble::before {
+    top: 100%;
+    bottom: auto;
+    left: 50%;
+    right: auto;
+    margin-left: -6px;
+    margin-top: 0;
+    border: 6px solid transparent;
+    border-top: 6px solid var(--cf-paper-raised);
+    border-right-color: transparent;
+    border-left-color: transparent;
+}
+
+/* === 纯 CSS 3D 骰子（规范：ui_redesign_plan.md 第 4 节 / refactor_plan.md 6.2，仅仪表盘作用域） === */
+body.cf-dashboard-on #dice-overlay.cf3d-on {
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf3d-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--cf3d-ax, 50%) var(--cf3d-ay, 50%), rgba(22, 12, 44, .08) 0%, rgba(17, 9, 36, .36) 38%, rgba(10, 5, 24, .58) 100%);
+    transition: opacity .22s ease-out;
+}
+
+body.cf-dashboard-on .cf3d-layer-fade {
+    opacity: 0;
+}
+
+body.cf-dashboard-on .cf3d-tray {
+    position: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf3d-item {
+    position: relative;
+    flex: 0 0 var(--cf3d-size, 36px);
+    width: var(--cf3d-size, 36px);
+    height: var(--cf3d-size, 36px);
+    perspective: 520px;
+    transform-style: preserve-3d;
+}
+
+body.cf-dashboard-on .cf3d-mover {
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+}
+
+body.cf-dashboard-on .cf3d-tilt {
+    width: var(--cf3d-size, 36px);
+    height: var(--cf3d-size, 36px);
+    transform: rotateX(-20deg) rotateY(-24deg);
+    transform-style: preserve-3d;
+}
+
+body.cf-dashboard-on .cf3d-cube {
+    position: relative;
+    width: var(--cf3d-size, 36px);
+    height: var(--cf3d-size, 36px);
+    transform-style: preserve-3d;
+}
+
+body.cf-dashboard-on .cf3d-face {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border-radius: calc(var(--cf3d-size, 36px) * 0.22);
+    backface-visibility: hidden;
+    background: radial-gradient(circle at 32% 26%, #ffffff 0%, #fdf8ec 45%, #eee2c6 100%);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .88), inset -2px -3px 5px rgba(122, 90, 46, .28), inset 2px 2px 4px rgba(255, 255, 255, .9), 0 0 1px rgba(70, 48, 20, .4);
+}
+
+body.cf-dashboard-on .cf3d-pip {
+    position: absolute;
+    width: 21%;
+    height: 21%;
+    margin-left: -10.5%;
+    margin-top: -10.5%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 38%, #5d4037 0%, #3e2723 58%, #241410 100%);
+    box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, .68), 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+body.cf-dashboard-on .cf3d-pip-red {
+    background: radial-gradient(circle at 38% 38%, #ef5350 0%, #c62828 58%, #8e1414 100%);
+}
+
+body.cf-dashboard-on .cf3d-face-1 .cf3d-pip {
+    width: 32%;
+    height: 32%;
+    margin-left: -16%;
+    margin-top: -16%;
+}
+
+body.cf-dashboard-on .cf3d-shadow {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 3px);
+    width: 96%;
+    height: 28%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(5, 2, 14, .86) 0%, rgba(5, 2, 14, .45) 56%, rgba(5, 2, 14, 0) 100%);
+    filter: blur(1.2px);
+    transform: translateX(-50%);
+    opacity: .72;
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf3d-total {
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    box-sizing: border-box;
+    padding: 2px 12px;
+    border: 1px solid rgba(253, 216, 53, .7);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(52, 30, 96, .94), rgba(28, 15, 56, .96));
+    color: #FDD835;
+    font-family: Montserrat, sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.25;
+    letter-spacing: .5px;
+    white-space: nowrap;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, .55);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .42), 0 0 16px rgba(253, 216, 53, .25);
+    opacity: 0;
+    transform: translate(8px, -50%) scale(.72);
+    transition: opacity .2s ease-out, transform .28s cubic-bezier(.2, 1.4, .4, 1);
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf3d-total-show {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+}
+
+/* 圆环中央常驻 3D 骰子（替代原 🎲 字符） */
+body.cf-dashboard-on .cf-ring-dice {
+    position: relative;
+    --cf3d-size: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 32px;
+    perspective: 520px;
+    transform-style: preserve-3d;
+}
+
+body.cf-dashboard-on .cf-ring-dice::before {
+    content: '';
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    bottom: -3px;
+    height: 11px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, .58) 0%, rgba(0, 0, 0, 0) 72%);
+    pointer-events: none;
+}
+
+/* 8 个动物造型棋子使用素材本色，去掉原先给水晶鼠用的 hue-rotate 染色 */
+body.cf-dashboard-on .cf-ring-token {
+    width: 25px;
+    height: 25px;
+    margin: -12.5px 0 0 -12.5px;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .7));
+}
+
+/* ============================================================
+ * 第二批：Grid 骨架归位（对齐 01 预览：收支双框 / 玩家横卡 /
+ * 宽版资产负债表 / 深紫金边日志 / 主舞台椭圆棋盘）
+ * ============================================================ */
+body.cf-dashboard-on #game-area.cf-shell {
+    grid-template-columns: minmax(228px, 0.72fr) minmax(330px, 1.5fr) minmax(262px, 0.9fr);
+    grid-template-areas:
+        "top top top"
+        "finance players players"
+        "finance stage log"
+        "assets assets log";
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+body.cf-dashboard-on .cf-topbar { grid-area: top; }
+body.cf-dashboard-on .cf-finance { grid-area: finance; }
+body.cf-dashboard-on .cf-players-panel { grid-area: players; }
+body.cf-dashboard-on .cf-stage { grid-area: stage; }
+body.cf-dashboard-on .cf-assets { grid-area: assets; }
+body.cf-dashboard-on .cf-log { grid-area: log; }
+
+/* 桌面端隐藏次要占位：KPI 条、被动收入圆环、移动端标签页 */
+body.cf-dashboard-on .cf-kpi-bar,
+body.cf-dashboard-on .cf-passive-ring-panel,
+body.cf-dashboard-on .cf-mobile-tabs {
+    display: none !important;
+}
+
+body.cf-dashboard-on .cf-panel-heading {
+    margin-bottom: 4px;
+    padding-bottom: 3px;
+}
+
+body.cf-dashboard-on .cf-panel-heading h2 {
+    font-size: 12px;
+    letter-spacing: .5px;
+}
+
+/* ---- 收支面板：收入/支出两个独立卡片 + 底部净现金流横幅 ---- */
+body.cf-dashboard-on .cf-finance {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    background: linear-gradient(160deg, #f7ecd3, #e9dcbb);
+    min-height: 0;
+}
+
+body.cf-dashboard-on .cf-finance .cf-cash-mount,
+body.cf-dashboard-on .cf-finance .cf-expense-bar-mount {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-income-mount,
+body.cf-dashboard-on .cf-expense-mount {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    border-radius: 8px;
+}
+
+body.cf-dashboard-on .cf-income-mount {
+    border: 1.5px solid #93c8a2;
+    background: #eef7f0;
+    box-shadow: 0 1px 3px rgba(40, 100, 60, .08);
+}
+
+body.cf-dashboard-on .cf-expense-mount {
+    border: 1.5px solid #e2a69c;
+    background: #fdf0ed;
+    box-shadow: 0 1px 3px rgba(140, 45, 30, .07);
+}
+
+body.cf-dashboard-on #income-table,
+body.cf-dashboard-on #expense-table {
+    width: 100% !important;
+    height: auto !important;   /* 覆盖引擎内联 height:10%/14% */
+    margin: 0;
+    background: transparent;
+    border: none;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+body.cf-dashboard-on #income-row-head th,
+body.cf-dashboard-on #expenses-row-head th {
+    position: sticky;
+    top: 0;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .6px;
+    text-align: center;
+    z-index: 1;
+}
+
+body.cf-dashboard-on #income-row-head th {
+    background: #d7efdf;
+    color: #1f6b38;
+    border-bottom: 1px solid #b4dabd;
+}
+
+body.cf-dashboard-on #expenses-row-head th {
+    background: #f9ded9;
+    color: #a12e25;
+    border-bottom: 1px solid #ecc1b9;
+}
+
+body.cf-dashboard-on #income-table td,
+body.cf-dashboard-on #expense-table td {
+    padding: 2.5px 10px;
+    font-size: 12px;
+    color: #3a2d22;
+    border-bottom: 1px solid rgba(120, 95, 50, .08);
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on #income-table td:last-child,
+body.cf-dashboard-on #expense-table td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #2d2118;
+}
+
+body.cf-dashboard-on #income-table td.table-title,
+body.cf-dashboard-on #expense-table td.table-title {
+    font-size: 11px;
+    color: #6a5846;
+    background: rgba(255, 255, 255, .4);
+}
+
+/* 浏览器会把错误嵌套的 <td><tbody> 解析成空行，隐藏这些空行 */
+body.cf-dashboard-on #income-table tr.income-row + tr.income-row:not([id]) {
+    display: none;
+}
+
+/* 净现金流横幅 */
+body.cf-dashboard-on .cf-net-cash-bar {
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #3da766 0%, #1f7a41 100%);
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 6px rgba(20, 90, 40, .25);
+}
+
+body.cf-dashboard-on .cf-net-cash-bar output {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+
+/* ---- 玩家横卡条（收支表右侧、舞台上方的 4 张彩框卡） ---- */
+body.cf-dashboard-on .cf-players-panel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: linear-gradient(160deg, #3a2d63, #2b2050);
+    border: 1px solid rgba(216, 180, 90, .45);
+    border-radius: 12px;
+    box-shadow: 0 5px 16px rgba(5, 3, 15, .22);
+}
+
+body.cf-dashboard-on .cf-player-list-mount {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+body.cf-dashboard-on #player-list-table {
+    display: flex !important;
+    flex-direction: row;
+    gap: 10px;
+    width: 100% !important;
+    margin: 0;
+    background: transparent !important;
+}
+
+body.cf-dashboard-on .table-row-player {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex !important;
+    align-items: center;
+    gap: 7px;
+    margin: 0 !important;
+    padding: 6px 9px !important;
+    min-height: 46px;
+    border-radius: 10px !important;
+    background: linear-gradient(180deg, #4b3b82, #342660) !important;
+    border: 1px solid rgba(216, 180, 90, .55) !important;
+    color: #fbf4e4 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .28);
+}
+
+body.cf-dashboard-on .table-row-player.cf-current {
+    border-color: #f5d150 !important;
+    box-shadow: 0 0 0 1px rgba(245, 209, 80, .8), 0 3px 10px rgba(0, 0, 0, .3);
+}
+
+body.cf-dashboard-on .cf-player-avatar {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 1.5px solid rgba(216, 180, 90, .7);
+}
+
+body.cf-dashboard-on .cf-player-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fbf4e4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on .cf-player-sub {
+    display: none !important;
+}
+
+body.cf-dashboard-on .cf-player-progress {
+    flex: 0 1 86px;
+    min-width: 40px;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .18);
+    overflow: hidden;
+}
+
+body.cf-dashboard-on .cf-player-progress-bar {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #f5d150, #e2b93a);
+}
+
+body.cf-dashboard-on .cf-remaining {
+    flex: 0 0 auto;
+    color: #f0d97a;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* ---- 宽版资产负债表：资产 / 负债双栏 ---- */
+body.cf-dashboard-on .cf-assets {
+    padding: 8px 12px;
+    background: linear-gradient(160deg, #f7ecd3, #e9dcbb);
+    min-height: 0;
+}
+
+body.cf-dashboard-on .cf-assets-mount {
+    min-height: 0;
+}
+
+body.cf-dashboard-on #assets-liabilities-statement {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+    background: transparent !important;
+}
+
+body.cf-dashboard-on #asset-table,
+body.cf-dashboard-on #liability-table {
+    width: 100% !important;
+    margin: 0 !important;
+    background: #fbf4e4;
+    border: 1px solid var(--cf-line);
+    border-radius: 10px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(80, 60, 30, .1);
+}
+
+body.cf-dashboard-on #ft-statement {
+    grid-column: 1 / -1;
+}
+
+body.cf-dashboard-on #asset-table-header th,
+body.cf-dashboard-on #ft-assets-table-header th {
+    background: linear-gradient(180deg, #2f8a3e, #1d5f2a);
+    color: #fff;
+    font-size: 12px;
+    padding: 6px 10px;
+    text-align: left;
+    letter-spacing: .6px;
+}
+
+body.cf-dashboard-on #lia-table-header th {
+    background: linear-gradient(180deg, #a12e25, #7a1f18);
+    color: #fff;
+    font-size: 12px;
+    padding: 6px 10px;
+    text-align: left;
+    letter-spacing: .6px;
+}
+
+body.cf-dashboard-on #asset-table td,
+body.cf-dashboard-on #liability-table td {
+    padding: 3px 10px;
+    font-size: 12px;
+    color: #3a2d22;
+    border-bottom: 1px solid rgba(120, 95, 50, .1);
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on #asset-table tr.assets-row-title td {
+    background: #efe3c4;
+    color: #5d4b3b;
+    font-weight: 700;
+    font-size: 11.5px;
+    border-bottom: 1px solid #d8c9a3;
+}
+
+body.cf-dashboard-on #liability-table td:last-child {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: #a12e25;
+}
+
+/* ---- 深紫金边日志 ---- */
+body.cf-dashboard-on .cf-log {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px;
+    background: linear-gradient(180deg, #3d2f6b, #2b2050);
+    border: 1px solid rgba(216, 180, 90, .5);
+    border-radius: 12px;
+    min-height: 0;
+}
+
+body.cf-dashboard-on .cf-log .cf-panel-heading h2 {
+    color: #f0d97a;
+}
+
+body.cf-dashboard-on .cf-log-mount {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+body.cf-dashboard-on #game-log-panel {
+    background: transparent !important;
+    color: #e8dcc2;
+    padding: 0;
+}
+
+body.cf-dashboard-on #game-log-header {
+    color: #f0d97a;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    margin-bottom: 4px;
+}
+
+body.cf-dashboard-on .game-log-entry {
+    color: #e8dcc2;
+    font-size: 12px;
+    line-height: 1.5;
+    border-bottom: 1px solid rgba(216, 180, 90, .12);
+}
+
+body.cf-dashboard-on .game-log-turn {
+    color: #c9b87a;
+    font-weight: 700;
+    margin-right: 6px;
+}
+
+/* ============================================================
+ * 第三批：椭圆厚边棋盘 + 天际线 + 吉祥物气泡（对齐 01）
+ * ============================================================ */
+body.cf-dashboard-on .cf-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    min-height: 0;
+    background: linear-gradient(180deg, #2a2050 0%, #1a1238 58%, #241a44 100%);
+}
+
+body.cf-dashboard-on .cf-stage-hero-wrap {
+    flex: 0 1 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 0;
+}
+
+body.cf-dashboard-on .cf-ellipse-board {
+    position: relative;
+    width: min(720px, 100%, calc((100vh - 300px) * 2.33));
+    min-width: 360px;
+    aspect-ratio: 1000 / 430;
+    overflow: visible;
+}
+
+body.cf-dashboard-on .cf-ellipse-svg {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+/* 城市天际线：4 块横向交错平铺（奇偶镜像 + 交叉淡化，无缝接街） */
+body.cf-dashboard-on .cf-skyline-band {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 12%;
+    height: 44%;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 85%, transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 85%, transparent 100%);
+}
+
+body.cf-dashboard-on .cf-sky-tile {
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    width: 40%;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 20%, #000 80%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 20%, #000 80%, transparent 100%);
+}
+
+body.cf-dashboard-on .cf-sky-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 78%;
+    display: block;
+}
+
+/* 棋子 + 中央骰盘覆盖层 */
+body.cf-dashboard-on .cf-ellipse-host {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf-ellipse-tokens {
+    position: absolute;
+    inset: 0;
+}
+
+body.cf-dashboard-on .cf-ring-token {
+    position: absolute;
+    width: 4.5%;
+    height: auto;
+    margin: -2.25% 0 0 -2.25%;
+    filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6));
+    pointer-events: none;
+}
+
+/* 中央骰盘：内凹绒面上的常驻 3D 骰子 */
+body.cf-dashboard-on .cf-ring-center {
+    position: absolute;
+    left: 50%;
+    top: 48%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 4;
+}
+
+/* 棋盘下方控制条：头像 + 名字 + 掷骰按钮 + 快车道人数徽章 */
+body.cf-dashboard-on .cf-ring-playerbar {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 14px;
+    background: linear-gradient(180deg, rgba(60, 42, 110, .94), rgba(40, 28, 82, .96));
+    border: 1px solid rgba(216, 180, 90, .55);
+    border-radius: 999px;
+    z-index: 6;
+    white-space: nowrap;
+    pointer-events: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+}
+
+body.cf-dashboard-on .cf-ring-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid rgba(216, 180, 90, .8);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+    background: #4b3b82;
+}
+
+body.cf-dashboard-on .cf-ring-player {
+    color: #fbf4e4;
+    font-size: 13px;
+    font-weight: 700;
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.cf-dashboard-on .cf-ring-roll {
+    border: 1px solid rgba(253, 216, 53, .7);
+    border-radius: 999px;
+    background: linear-gradient(180deg, #f7d86a, #d8b45a);
+    color: #3b2a1e;
+    font-weight: 800;
+    font-size: 12.5px;
+    padding: 5px 16px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+
+body.cf-dashboard-on .cf-ring-roll:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+body.cf-dashboard-on .cf-ring-roll[hidden] {
+    display: none;
+}
+
+body.cf-dashboard-on .cf-ring-ft-chip {
+    color: #f0d97a;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+/* 吉祥物：站在棋盘左右外侧，气泡紧贴头顶上方（bottom 锚定，只向上生长） */
+body.cf-dashboard-on .cf-mascot {
+    position: absolute;
+    bottom: 2%;
+    height: 30%;
+    z-index: 6;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4));
+}
+
+body.cf-dashboard-on .cf-mascot-left {
+    left: 0;
+}
+
+body.cf-dashboard-on .cf-mascot-right {
+    right: 0;
+}
+
+body.cf-dashboard-on .cf-mascot img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+body.cf-dashboard-on .cf-mascot-bubble {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(150px, 74%);
+    max-width: 176px;
+    background: #fffdf5;
+    color: #3b2a1e;
+    border: 1.5px solid #c5a260;
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .28);
+    z-index: 7;
+}
+
+body.cf-dashboard-on .cf-mascot-bubble::before {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 7px solid #fffdf5;
+}
+
+/* ---- 事件卡态 B / 梦想态：左图右文两栏（对齐 02） ---- */
+body.cf-dashboard-on .cf-event-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(160deg, #f3ead3, #e8d9b8);
+    border: 2px solid #8a6d2f;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+}
+
+body.cf-dashboard-on .cf-event-illustration {
+    position: relative;
+    background: #2b2050;
+}
+
+body.cf-dashboard-on .cf-event-illustration img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+body.cf-dashboard-on .cf-event-illustration.cf-illustration-empty {
+    display: none;
+}
+
+/* 深绿燕尾丝带 + 右上金色圆徽章 */
+body.cf-dashboard-on .cf-ribbon {
+    position: absolute;
+    top: 12px;
+    left: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(180deg, #2f8a3e, #1d5f2a);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    padding: 6px 14px 9px;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), 50% 100%, 0 calc(100% - 8px));
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+
+body.cf-dashboard-on .cf-ribbon::after {
+    content: '';
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    background: radial-gradient(circle at 50% 35%, #ffe9a8, #d8b45a 60%, #a07c2a);
+    border: 1.5px solid #f4d97b;
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) minmax(0, 58%);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas:
+        "art info"
+        "actions actions";
+    gap: 8px;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-event-card {
+    grid-area: art;
+    height: 100%;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-event-illustration {
+    height: 100%;
+    min-height: 170px;
+    max-height: none;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-turn-info-mount {
+    grid-area: info;
+    align-self: stretch;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-deal-meta {
+    grid-area: info;
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"] .cf-stage-actions {
+    grid-area: actions;
+}
+
+/* ---- 真实按钮 2×2（深紫金边） ---- */
+body.cf-dashboard-on .cf-stage-actions {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    align-items: center;
+    padding: 4px 0;
+}
+
+body.cf-dashboard-on .cf-stage-actions #card-btns,
+body.cf-dashboard-on .cf-stage-actions #finish-turn-container {
+    display: contents;
+}
+
+body.cf-dashboard-on .cf-stage-actions #card-btns button,
+body.cf-dashboard-on .cf-stage-actions #finish-turn-container button {
+    flex: 1 1 30%;
+    max-width: 46%;
+    min-width: 118px;
+    min-height: 42px;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid rgba(216, 180, 90, .6) !important;
+    border-radius: 9px !important;
+    background: linear-gradient(180deg, #4b3b82, #342660) !important;
+    color: #fbf4e4 !important;
+    font-size: 13.5px !important;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(30, 18, 60, .25);
+}
+
+body.cf-dashboard-on .cf-stage-actions #card-btns button:hover:not(:disabled),
+body.cf-dashboard-on .cf-stage-actions #finish-turn-container button:hover:not(:disabled) {
+    background: linear-gradient(180deg, #5b499b, #413176) !important;
+}
+
+body.cf-dashboard-on .cf-stage-actions #roll-info-container {
+    flex: 1 1 100%;
+    text-align: center;
+    padding: 2px 0;
+    color: #f0d97a;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+body.cf-dashboard-on .cf-stage-actions #manual-dice-input {
+    flex: 1 1 30%;
+    min-width: 72px;
+    max-width: 120px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid rgba(216, 180, 90, .5);
+    background: #2b2050;
+    color: #fbf4e4;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+/* ---- 快车道公路态 C：公路前景挂风景背景 ---- */
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"] .cf-stage-road-slot .cf-road-hero {
+    background: url('assets/bg/fasttrack-scenery.webp') no-repeat center bottom / cover;
+    border-radius: 12px;
+    padding: 10px 6px 4px;
+    border: 1px solid rgba(216, 180, 90, .4);
+}
+
+body.cf-dashboard-on .cf-stage[data-cf-mode="fasttrack"] .cf-road-preview {
+    margin-top: 6px;
+}
+
+/* 展开棋盘按钮：紧凑展示在舞台动作区 */
+body.cf-dashboard-on .cf-board-toggle {
+    flex: 0 0 auto;
+    align-self: center;
+    min-width: 120px;
+    margin: 2px 0 0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+
+@media (max-height: 760px) {
+    body.cf-dashboard-on .cf-ring-token {
+        width: 4%;
+        margin: -2% 0 0 -2%;
+    }
+    body.cf-dashboard-on .cf-ellipse-board {
+        min-width: 300px;
+    }
+    body.cf-dashboard-on .cf-panel-heading h2 {
+        font-size: 11.5px;
+    }
+}
+
+/* ============================================================
+ * V2：一比一对齐 01 预览（最终效果，全部覆盖旧值）
+ * ============================================================ */
+body.cf-dashboard-on {
+    background:
+        radial-gradient(2px 2px at 6% 14%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 18% 7%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(2px 2px at 31% 9%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 47% 5%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(2px 2px at 64% 8%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 78% 15%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(2px 2px at 92% 11%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 4% 62%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(2px 2px at 97% 48%, #f8dfa0 60%, transparent 61%),
+        radial-gradient(ellipse at 50% 42%, #352056 0%, #24133f 52%, #170c2c 100%);
+}
+
+body.cf-dashboard-on #game-area.cf-shell {
+    grid-template-columns: clamp(256px, 23vw, 372px) clamp(256px, 23vw, 372px) 1fr;
+    grid-template-rows: auto clamp(56px, 7vh, 76px) minmax(0, 1fr) clamp(130px, 16vh, 186px);
+    grid-template-areas:
+        "top top top"
+        "finance players players"
+        "finance stage stage"
+        "balance balance log";
+    gap: 10px;
+}
+
+/* 面板区域映射（对齐预览模板；旧 .cf-assets 的 assets 区名在新模板中已不存在） */
+body.cf-dashboard-on .cf-topbar { grid-area: top; }
+body.cf-dashboard-on .cf-finance { grid-area: finance; }
+body.cf-dashboard-on .cf-players-panel { grid-area: players; }
+body.cf-dashboard-on .cf-stage { grid-area: stage; }
+body.cf-dashboard-on .cf-assets { grid-area: balance; }
+body.cf-dashboard-on .cf-log { grid-area: log; }
+
+/* 固定定位/隐藏的装饰性子元素：显式占满全部轨道，避免撑出隐式网格行列 */
+body.cf-dashboard-on .cf-kpi-bar,
+body.cf-dashboard-on .cf-board-drawer,
+body.cf-dashboard-on .cf-drawer-backdrop,
+body.cf-dashboard-on .cf-mobile-tabs {
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+}
+
+/* ---- 面板统一：预览 paper 纸卡 ---- */
+body.cf-dashboard-on .cf-finance,
+body.cf-dashboard-on .cf-assets {
+    background: linear-gradient(180deg, #fbf6e7 0%, #f5edd6 100%);
+    border: 2px solid #c5a158;
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .32), inset 0 0 0 1px #fffdf5;
+}
+
+body.cf-dashboard-on .cf-panel-heading {
+    margin: 0;
+    padding: 5px 10px;
+    background: linear-gradient(180deg, #efe4c4, #e7d7ad);
+    border-bottom: 1px solid #c5a158;
+    border-radius: 0;
+}
+
+body.cf-dashboard-on .cf-panel-heading h2 {
+    color: #3d2b1c;
+    font-size: 13px;
+    letter-spacing: .3px;
+}
+
+/* ---- 收支面板：对齐预览双卡片 + 合计行 + 净现金流横幅 ---- */
+body.cf-dashboard-on .cf-finance {
+    padding: 6px 9px 0;
+    gap: 8px;
+}
+
+body.cf-dashboard-on .cf-income-mount,
+body.cf-dashboard-on .cf-expense-mount {
+    border-radius: 7px;
+}
+
+body.cf-dashboard-on #income-table td,
+body.cf-dashboard-on #expense-table td {
+    padding: 3px 8px;
+    font-size: 12.5px;
+}
+
+body.cf-dashboard-on .cf-fin-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-top: 1px solid #7d966c;
+}
+
+body.cf-dashboard-on .cf-fin-total-inc {
+    background: rgba(90, 170, 100, .14);
+    border-top-color: #8dbd99;
+}
+
+body.cf-dashboard-on .cf-fin-total-exp {
+    background: rgba(220, 90, 70, .10);
+    border-top-color: #e0a398;
+}
+
+body.cf-dashboard-on .cf-fin-total-inc .cf-fin-total-val {
+    color: #1f6b3b;
+}
+
+body.cf-dashboard-on .cf-fin-total-exp .cf-fin-total-val {
+    color: #a12e25;
+}
+
+body.cf-dashboard-on .cf-net-cash-bar {
+    margin: 6px 0 0;
+    padding: 7px 12px;
+    background: linear-gradient(180deg, #389e5d 0%, #1f7a44 100%);
+    border: 1px solid #155c31;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 5px rgba(20, 80, 40, .25);
+    color: #fffbe8;
+    align-items: center;
+}
+
+body.cf-dashboard-on .cf-net-cash-bar .cf-net-label {
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1.15;
+    display: block;
+}
+
+body.cf-dashboard-on .cf-net-cash-bar .cf-net-label small {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: .4px;
+    opacity: .88;
+}
+
+body.cf-dashboard-on .cf-net-cash-bar output {
+    font-size: 22px;
+    font-weight: 800;
+    color: #f8e898 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+
+/* ---- 玩家横卡：4 色渐变卡 + 头像/名字/职业/进度条/数字（对齐预览） ---- */
+body.cf-dashboard-on .cf-players-panel {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+body.cf-dashboard-on #player-list-table {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    width: 100% !important;
+    margin: 0;
+    background: transparent !important;
+}
+
+body.cf-dashboard-on .table-row-player {
+    display: grid !important;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "av nm" "av job" "av bar" "av nums";
+    column-gap: 8px;
+    row-gap: 2px;
+    align-items: center;
+    margin: 0 !important;
+    padding: 5px 8px !important;
+    min-height: 0;
+    border-radius: 8px !important;
+    border: 1.5px solid #a78bd8 !important;
+    background: linear-gradient(135deg, rgba(88, 56, 136, .88), rgba(52, 31, 88, .92)) !important;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, .32), inset 0 0 0 1px rgba(255, 255, 255, .06);
+    color: #fff8e6 !important;
+    min-width: 0;
+    overflow: hidden;
+}
+
+body.cf-dashboard-on .table-row-player:nth-child(2) {
+    border-color: #58b878 !important;
+    background: linear-gradient(135deg, rgba(36, 98, 62, .9), rgba(20, 58, 38, .94)) !important;
+}
+
+body.cf-dashboard-on .table-row-player:nth-child(3) {
+    border-color: #5e9de0 !important;
+    background: linear-gradient(135deg, rgba(38, 78, 128, .9), rgba(20, 44, 78, .94)) !important;
+}
+
+body.cf-dashboard-on .table-row-player:nth-child(4) {
+    border-color: #e07373 !important;
+    background: linear-gradient(135deg, rgba(124, 44, 58, .9), rgba(70, 22, 34, .94)) !important;
+}
+
+body.cf-dashboard-on .table-row-player.cf-current {
+    border-color: #f0c966 !important;
+    box-shadow: 0 0 0 2px rgba(240, 201, 102, .32), 0 4px 14px rgba(0, 0, 0, .38) !important;
+}
+
+body.cf-dashboard-on .cf-player-avatar {
+    grid-area: av;
+    width: clamp(38px, 3.3vw, 52px);
+    height: clamp(38px, 3.3vw, 52px);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .28);
+}
+
+body.cf-dashboard-on .cf-player-name,
+body.cf-dashboard-on .cf-player-chip {
+    grid-area: nm;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+body.cf-dashboard-on .cf-player-name {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff8e6;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on .cf-player-chip {
+    font-size: 11px;
+    color: #f3d278;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on .cf-player-job {
+    grid-area: job;
+    font-size: 11px;
+    color: rgba(255, 244, 218, .82);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.cf-dashboard-on .cf-player-progress {
+    grid-area: bar;
+    height: 6px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .38);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4);
+}
+
+body.cf-dashboard-on .cf-player-progress-bar {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #7fe08a, #e8d25a);
+}
+
+body.cf-dashboard-on .cf-player-nums {
+    grid-area: nums;
+    font-size: 10px;
+    color: #f3e3b6;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.cf-dashboard-on .cf-remaining {
+    display: none;
+}
+
+/* ---- 资产负债表：双栏 + 彩色小块表头（对齐预览） ---- */
+body.cf-dashboard-on .cf-assets {
+    padding: 6px 12px;
+}
+
+body.cf-dashboard-on #assets-liabilities-statement {
+    gap: 14px;
+    padding: 5px 12px 6px;
+}
+
+body.cf-dashboard-on #asset-table,
+body.cf-dashboard-on #liability-table {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+body.cf-dashboard-on #asset-table-header th,
+body.cf-dashboard-on #ft-assets-table-header th {
+    background: #e3f1e4;
+    color: #236b3a;
+    border-radius: 3px;
+    padding: 2px 6px;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+body.cf-dashboard-on #lia-table-header th {
+    background: #f8e1dd;
+    color: #a0322a;
+    border-radius: 3px;
+    padding: 2px 6px;
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+body.cf-dashboard-on #asset-table td,
+body.cf-dashboard-on #liability-table td {
+    font-size: 12px;
+    padding: 1.5px 6px;
+}
+
+body.cf-dashboard-on #asset-table tr.assets-row-title td {
+    font-size: 11.5px;
+    background: #efe3c4;
+    padding: 1.5px 6px;
+}
+
+/* ---- 日志：深紫金边（对齐预览） ---- */
+body.cf-dashboard-on .cf-log {
+    background: linear-gradient(180deg, rgba(50, 30, 86, .92), rgba(33, 19, 60, .95));
+    border: 1.5px solid #c7a153;
+    border-radius: 8px;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, .3);
+    padding: 0;
+}
+
+body.cf-dashboard-on .cf-log .cf-panel-heading {
+    background: transparent;
+    border-bottom: 1px solid rgba(199, 161, 83, .35);
+    padding: 6px 12px;
+}
+
+body.cf-dashboard-on .cf-log .cf-panel-heading h2 {
+    color: #f3d58c;
+    font-size: 13px;
+}
+
+body.cf-dashboard-on .cf-log-mount {
+    padding: 6px 14px;
+}
+
+body.cf-dashboard-on #game-log-header {
+    display: none;
+}
+
+body.cf-dashboard-on .game-log-entry {
+    font-size: 13px;
+    line-height: 1.85;
+}
+
+/* ---- 中央舞台：紫夜星点 + 天际线 + 椭圆棋盘 + 吉祥物（对齐预览） ---- */
+body.cf-dashboard-on .cf-stage {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    border: 1.5px solid rgba(214, 174, 90, .5);
+    border-radius: 10px;
+    background:
+        radial-gradient(1.5px 1.5px at 12% 18%, #f9dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 27% 10%, #f9dfa0 60%, transparent 61%),
+        radial-gradient(2px 2px at 43% 14%, #f9dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 58% 7%, #f9dfa0 60%, transparent 61%),
+        radial-gradient(2px 2px at 72% 19%, #f9dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 88% 12%, #f9dfa0 60%, transparent 61%),
+        radial-gradient(1.5px 1.5px at 64% 32%, #f9dfa0 60%, transparent 61%),
+        radial-gradient(ellipse at 50% 34%, #3d2466 0%, #281647 58%, #1c0f36 100%);
+    box-shadow: inset 0 0 50px rgba(8, 4, 20, .5);
+}
+
+body.cf-dashboard-on .cf-stage-caption {
+    position: absolute;
+    top: 8px;
+    left: 14px;
+    z-index: 6;
+    font-size: 12px;
+    color: rgba(246, 224, 168, .86);
+    letter-spacing: .5px;
+    pointer-events: none;
+}
+
+body.cf-dashboard-on .cf-stage-hero-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+}
+
+body.cf-dashboard-on .cf-ellipse-board {
+    position: absolute;
+    left: 50%;
+    top: 58%;
+    width: min(76%, 1000px);
+    min-width: 300px;
+    aspect-ratio: 1000 / 430;
+    transform: translate(-50%, -50%);
+    overflow: visible;
+}
+
+body.cf-dashboard-on .cf-skyline-band {
+    left: 0;
+    right: 0;
+    bottom: 55%;
+    height: 37%;
+    z-index: 1;
+}
+
+/* 吉祥物：挂在舞台级（42% 高、底部两侧），气泡紧贴头顶上方（bottom 锚定只向上生长） */
+body.cf-dashboard-on .cf-mascot {
+    position: absolute !important;
+    top: auto !important;
+    bottom: 3% !important;
+    height: 42% !important;
+    z-index: 4 !important;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35));
+}
+
+body.cf-dashboard-on .cf-mascot-left {
+    left: 1.5% !important;
+    right: auto !important;
+}
+
+body.cf-dashboard-on .cf-mascot-right {
+    right: 1.5% !important;
+    left: auto !important;
+}
+
+body.cf-dashboard-on .cf-mascot img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+body.cf-dashboard-on .cf-mascot-left .cf-mascot-bubble,
+body.cf-dashboard-on .cf-mascot-right .cf-mascot-bubble {
+    position: absolute !important;
+    top: auto !important;
+    bottom: calc(100% + 10px) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: 17.5% !important;
+    min-width: 160px !important;
+    max-width: 210px !important;
+    background: #fffdf5;
+    color: #3b2a1e;
+    border: 1.5px solid #c5a260;
+    border-radius: 10px;
+    padding: 6px 9px;
+    font-size: clamp(10.5px, 0.8vw, 12px);
+    font-weight: 600;
+    line-height: 1.38;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .28);
+    z-index: 5;
+}
+
+body.cf-dashboard-on .cf-mascot-left .cf-mascot-bubble::before,
+body.cf-dashboard-on .cf-mascot-right .cf-mascot-bubble::before {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -6px;
+    border: 6px solid transparent;
+    border-top: 7px solid #fffdf5;
+}
+
+/* 棋盘态回合指令文字由 .cf-turn-info-mount（height:0 + overflow:hidden + opacity:0）视觉收纳。
+   注意：切勿对 #turn-instructions / #finish-instructions 写 display:none ——
+   引擎 AI 调度（APP.ai.tick）依赖 jQuery '#turn-instructions'.is(':visible') 判定回合开始并点击掷骰，display:none 会锁死 AI 回合。 */
+
+/* 中央骰盘：对齐预览 tray-dice（大骰子、居中） */
+body.cf-dashboard-on .cf-ring-center {
+    left: 50%;
+    top: 52.56%;
+    width: 30%;
+    height: 24%;
+    transform: translate(-50%, -50%);
+}
+
+body.cf-dashboard-on .cf-ring-dice {
+    --cf3d-size: 42px;
+    gap: 42px;
+}
+
+/* 掷骰控制条：对齐预览 roll-fab（深紫渐变 + 金边） */
+body.cf-dashboard-on .cf-ring-playerbar {
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    padding: 6px 16px;
+    background: linear-gradient(180deg, #5e389e, #381c6b);
+    border: 1.5px solid #ecc66e;
+    color: #fbe7b4;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+
+body.cf-dashboard-on .cf-ring-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+}
+
+body.cf-dashboard-on .cf-ring-player {
+    font-size: 12.5px;
+    color: #fbe7b4;
+}
+
+body.cf-dashboard-on .cf-ring-roll {
+    background: transparent;
+    border: none;
+    color: #fbe7b4;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    padding: 0;
+    box-shadow: none;
+}
+
+body.cf-dashboard-on .cf-ring-roll:disabled {
+    opacity: .5;
+}
+
+body.cf-dashboard-on .cf-ring-ft-chip {
+    color: #fbe7b4;
+}
+
+/* 回合提示与按钮：紧凑下沉到棋盘下方 */
+body.cf-dashboard-on .cf-turn-info-mount {
+    margin-top: 2px;
+}
+
+body.cf-dashboard-on .cf-stage-actions {
+    padding: 3px 0;
+}
+
+body.cf-dashboard-on .cf-stage-actions #card-btns button,
+body.cf-dashboard-on .cf-stage-actions #finish-turn-container button {
+    min-height: 38px;
+    padding: 6px 12px;
+}
+
+/* ==========================================================================
+   V3 1:1 预览对齐覆盖块（仅 body.cf-dashboard-on，不触碰经典界面）
+   基准：cf_01_preview.html（1600×1000 下 fin y65 h714 / players y65 h76 /
+   stage y151 h628 / board x534 y357 w910 / 底部 y789 h186）
+   ========================================================================== */
+
+/* 1) 骨架：topbar 独立 42px + 4 行网格，百分比行高对齐预览 9vh / 19vh */
+body.cf-dashboard-on #game-area.cf-shell {
+    grid-template-columns: clamp(256px, 23vw, 372px) clamp(256px, 23vw, 372px) 1fr !important;
+    grid-template-rows: 42px clamp(64px, 9vh, 76px) minmax(0, 1fr) clamp(148px, 19vh, 186px) !important;
+    column-gap: 10px !important;
+    row-gap: 10px !important;
+    padding: 0 12px 12px !important;
+}
+
+/* 2) 顶栏：左品牌、中央回合/职业、右侧一排 26px pill 按钮 */
+body.cf-dashboard-on .cf-topbar {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 42px !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 6px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(232, 196, 108, .3) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+body.cf-dashboard-on .cf-brand {
+    display: flex !important;
+    align-items: center !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+}
+body.cf-dashboard-on .cf-brand-title {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: #f7dfa2 !important;
+    letter-spacing: .5px !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+}
+body.cf-dashboard-on .cf-brand-title::before {
+    content: "" !important;
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 50% !important;
+    background: radial-gradient(circle at 35% 30%, #ffe59a, #c9932e) !important;
+    border: 1px solid #7a5718 !important;
+    flex: 0 0 auto !important;
+}
+body.cf-dashboard-on .cf-brand-meta {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: auto !important;
+    margin: 0 !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    color: #e7d6b0 !important;
+    white-space: nowrap !important;
+}
+body.cf-dashboard-on .cf-brand-meta .cf-round,
+body.cf-dashboard-on .cf-brand-meta .cf-job {
+    display: inline !important;
+    font-size: 13px !important;
+    margin: 0 !important;
+    color: #e7d6b0 !important;
+}
+body.cf-dashboard-on .cf-brand-meta .cf-job::before {
+    content: "|  " !important;
+    color: rgba(231, 214, 176, .55) !important;
+}
+body.cf-dashboard-on .cf-menu-mount,
+body.cf-dashboard-on .cf-menu-mount #game-menu {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+body.cf-dashboard-on .cf-menu-mount {
+    margin-left: auto !important;
+}
+body.cf-dashboard-on #game-menu #turn-info--,
+body.cf-dashboard-on #game-menu #alert,
+body.cf-dashboard-on .cf-window-decorations {
+    display: none !important;
+}
+body.cf-dashboard-on .cf-top-controls {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    width: auto !important;
+    margin: 0 0 0 6px !important;
+    padding: 0 !important;
+    background: transparent !important;
+}
+body.cf-dashboard-on .cf-menu-mount button,
+body.cf-dashboard-on .cf-top-controls button,
+body.cf-dashboard-on .cf-topbar .cf-top-button {
+    height: 26px !important;
+    min-height: 0 !important;
+    line-height: 1 !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(226, 188, 96, .65) !important;
+    background: rgba(74, 43, 120, .55) !important;
+    color: #f6e8c4 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+}
+body.cf-dashboard-on .cf-topbar .cf-classic-button {
+    background: linear-gradient(#5b3699, #3d2270) !important;
+    border-color: #e5be63 !important;
+}
+
+/* 3) 收支面板：标题通栏、收入/支出紧凑双卡、净现金流绿条推至底部 */
+body.cf-dashboard-on .cf-finance {
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+}
+body.cf-dashboard-on .cf-finance > .cf-panel-heading {
+    order: 0 !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    min-height: 0 !important;
+    background: linear-gradient(180deg, #efe4c4, #e7d7ad) !important;
+    border: 0 !important;
+    border-bottom: 1px solid #c5a158 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+body.cf-dashboard-on .cf-finance > .cf-panel-heading h2 {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    color: #3d2b1c !important;
+    margin: 0 !important;
+    letter-spacing: .3px !important;
+}
+body.cf-dashboard-on .cf-income-mount {
+    order: 1 !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    margin: 7px 9px 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    border-radius: 7px !important;
+}
+body.cf-dashboard-on .cf-expense-mount {
+    order: 2 !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    margin: 8px 9px 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    border-radius: 7px !important;
+}
+body.cf-dashboard-on #income-table,
+body.cf-dashboard-on #expense-table {
+    flex: 0 0 auto !important;
+}
+body.cf-dashboard-on #income-row-head th,
+body.cf-dashboard-on #expenses-row-head th {
+    position: static !important;
+    padding: 4px 9px !important;
+    font-size: 12px !important;
+    text-align: left !important;
+}
+body.cf-dashboard-on #income-table tr.income-row td,
+body.cf-dashboard-on #expense-table tr.expenses-row td {
+    padding: 2.5px 9px !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    height: auto !important;
+}
+body.cf-dashboard-on .cf-fin-total {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    padding: 3px 8px !important;
+    font-size: 12.5px !important;
+}
+body.cf-dashboard-on .cf-net-cash-bar {
+    order: 10 !important;
+    flex: 0 0 auto !important;
+    margin: auto 8px 8px !important;
+    padding: 7px 12px !important;
+    border-radius: 6px !important;
+    border: 1px solid #155c31 !important;
+    background: linear-gradient(180deg, #389e5d 0%, #1f7a44 100%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 5px rgba(20, 80, 40, .25) !important;
+}
+body.cf-dashboard-on .cf-net-label {
+    font-size: 13px !important;
+    font-weight: 800 !important;
+    line-height: 1.15 !important;
+    color: #fffbe8 !important;
+}
+body.cf-dashboard-on .cf-net-label small {
+    display: block !important;
+    font-size: 8.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: .4px !important;
+    opacity: .88 !important;
+    margin-top: 2px !important;
+}
+body.cf-dashboard-on .cf-net-cash-bar output {
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    color: #f8e898 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .35) !important;
+}
+
+/* 4) 玩家卡：穿透匿名包裹 div 占满 4 列，名字靠左 / 当前行动靠右不重叠 */
+body.cf-dashboard-on .cf-players-panel {
+    overflow: visible !important;
+}
+body.cf-dashboard-on #player-list-table {
+    width: 100% !important;
+    height: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+}
+body.cf-dashboard-on .table-row-player {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-rows: auto auto auto auto !important;
+    grid-template-areas:
+        "av nm"
+        "av job"
+        "av bar"
+        "av nums" !important;
+    column-gap: 8px !important;
+    row-gap: 1px !important;
+    align-content: center !important;
+    align-items: center !important;
+    padding: 5px 8px !important;
+    margin: 0 !important;
+}
+body.cf-dashboard-on .table-row-player .cf-player-avatar {
+    grid-area: av !important;
+    width: clamp(38px, 3.3vw, 52px) !important;
+    height: clamp(38px, 3.3vw, 52px) !important;
+    align-self: center !important;
+}
+body.cf-dashboard-on .table-row-player .cf-player-name {
+    grid-area: nm !important;
+    justify-self: start !important;
+    width: auto !important;
+    max-width: 62% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    color: #fff8e6 !important;
+}
+body.cf-dashboard-on .table-row-player .cf-player-chip {
+    grid-area: nm !important;
+    justify-self: end !important;
+    align-self: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+    color: #f3d278 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+}
+body.cf-dashboard-on .table-row-player .cf-player-job {
+    grid-area: job !important;
+    display: block !important;
+    width: 100% !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    color: rgba(255, 244, 218, .82) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+body.cf-dashboard-on .table-row-player .cf-player-progress {
+    grid-area: bar !important;
+    display: block !important;
+    width: 100% !important;
+    height: 6px !important;
+    margin: 3px 0 !important;
+}
+body.cf-dashboard-on .table-row-player .cf-player-nums {
+    grid-area: nums !important;
+    display: block !important;
+    width: 100% !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    margin: 1px 0 0 !important;
+    color: #f3e3b6 !important;
+}
+
+/* 5) 舞台棋盘态：铺满内容层、棋盘 64%/78%、天际线 37%、气泡 17.5% 贴舞台两侧 */
+body.cf-dashboard-on .cf-stage {
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] > .cf-panel-heading,
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] .cf-board-toggle {
+    display: none !important;
+}
+/* 注意：不能用 display:none 或 visibility:hidden 隐藏 turn-info-mount / stage-actions，
+   否则会影响内部 #dream-choices 的 getClientRects() 判断或 resolveRollTarget() 的 visibility 检查。
+   opacity:0 下 visibility 仍为 visible、getClientRects() 非空，引擎 show() 后自动切到 card/dream 并恢复。 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] > .cf-turn-info-mount,
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] > .cf-stage-actions {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: 0 !important;
+    max-height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+body.cf-dashboard-on .cf-stage:not([data-cf-mode="board"]) .cf-stage-caption,
+body.cf-dashboard-on .cf-stage:not([data-cf-mode="board"]) > .cf-mascot,
+body.cf-dashboard-on .cf-stage:not([data-cf-mode="board"]) > .cf-mascot-bubble,
+body.cf-dashboard-on .cf-stage:not([data-cf-mode="board"]) > .cf-ring-playerbar {
+    display: none !important;
+}
+body.cf-dashboard-on .cf-stage-caption {
+    top: 8px !important;
+    left: 14px !important;
+    z-index: 6 !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+    color: rgba(246, 224, 168, .86) !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] .cf-stage-hero-wrap {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+}
+body.cf-dashboard-on .cf-skyline-band {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    bottom: 55% !important;
+    height: 37% !important;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 85%, transparent 100%) !important;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 85%, transparent 100%) !important;
+}
+body.cf-dashboard-on .cf-stage .cf-ellipse-board {
+    position: absolute !important;
+    left: 50% !important;
+    top: 64% !important;
+    width: 78% !important;
+    max-width: 1000px !important;
+    min-width: 300px !important;
+    height: auto !important;
+    aspect-ratio: 1000 / 430 !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 3 !important;
+    margin: 0 !important;
+}
+body.cf-dashboard-on .cf-mascot {
+    top: auto !important;
+    bottom: 3% !important;
+    height: 42% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-mascot-bubble {
+    position: absolute !important;
+    top: auto !important;
+    bottom: calc(45% + 10px) !important;
+    width: 17.5% !important;
+    min-width: 160px !important;
+    max-width: 210px !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 6px 9px !important;
+    background: #fffdf5 !important;
+    color: #3b2a1e !important;
+    border: 1.5px solid #c5a260 !important;
+    border-radius: 10px !important;
+    font-size: clamp(10.5px, 0.8vw, 12px) !important;
+    font-weight: 600 !important;
+    line-height: 1.38 !important;
+    text-align: left !important;
+    z-index: 5 !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .28) !important;
+    transform: none !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-bubble-left {
+    left: 0.5% !important;
+    right: auto !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-bubble-right {
+    right: 0.5% !important;
+    left: auto !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-mascot-bubble::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 100% !important;
+    bottom: auto !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    border: 6px solid transparent !important;
+    border-top: 9px solid #fffdf5 !important;
+    border-bottom: 0 !important;
+    background: transparent !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-bubble-left::before {
+    left: 34px !important;
+    right: auto !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-bubble-right::before {
+    left: auto !important;
+    right: 34px !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-mascot-bubble::after {
+    content: none !important;
+    display: none !important;
+}
+body.cf-dashboard-on .cf-ring-dice {
+    --cf3d-size: 46px !important;
+    gap: 42px !important;
+    width: 30% !important;
+    justify-content: center !important;
+}
+
+/* 底部居中掷骰胶囊（对齐预览 roll-fab） */
+body.cf-dashboard-on .cf-stage > .cf-ring-playerbar {
+    position: absolute !important;
+    left: 50% !important;
+    top: auto !important;
+    bottom: 14px !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 6px 26px !important;
+    box-sizing: border-box !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #5e389e, #381c6b) !important;
+    border: 1.5px solid #ecc66e !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .22) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 7 !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-ring-playerbar .cf-ring-roll {
+    display: inline-block !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    flex: 0 0 auto !important;
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    color: #fbe7b4 !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    letter-spacing: 2px !important;
+    line-height: 1.35 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+body.cf-dashboard-on .cf-stage > .cf-ring-playerbar .cf-ring-roll:disabled {
+    opacity: .55 !important;
+}
+
+/* 6) 资产负债表与日志：紧凑行高、现金行与占位行样式 */
+body.cf-dashboard-on #asset-table,
+body.cf-dashboard-on #liability-table {
+    height: auto !important;
+}
+body.cf-dashboard-on #asset-stock-body,
+body.cf-dashboard-on #asset-real-estate-body {
+    height: auto !important;
+}
+body.cf-dashboard-on #asset-table tr.cf-bs-empty-head {
+    display: none !important;
+}
+body.cf-dashboard-on #asset-table td,
+body.cf-dashboard-on #asset-table th,
+body.cf-dashboard-on #liability-table td,
+body.cf-dashboard-on #liability-table th {
+    height: auto !important;
+    padding: 2px 6px !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+}
+body.cf-dashboard-on #asset-table tr.cf-bs-extra td {
+    border-bottom: 1px solid rgba(120, 95, 50, .08) !important;
+    color: #2d2118 !important;
+}
+body.cf-dashboard-on #asset-table tr.cf-bs-extra td:last-child {
+    font-weight: 600 !important;
+    text-align: right !important;
+}
+body.cf-dashboard-on .cf-assets-mount {
+    height: auto !important;
+}
+
+/* V3d: 去除 #window 原生白底露边，并将 shell 内边距精调到预览的 27/1573 边线 */
+body.cf-dashboard-on #window {
+    background: transparent !important;
+}
+body.cf-dashboard-on #game-area.cf-shell {
+    padding: 0 14px 12px !important;
+}
+
+/* ================= V4 修复：梦想选择按钮溢出不可见 & 回合结束阶段按钮被隐藏 ================= */
+/* 1) 选梦想态：隐藏多余自建横幅插画与展开棋盘按钮，紧凑排布原生轮播，确认按钮直接可见 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] {
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    padding: 6px 14px 10px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] > .cf-event-card,
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] > .cf-board-toggle {
+    display: none !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] > .cf-panel-heading {
+    flex: 0 0 auto;
+    margin-bottom: 6px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] > .cf-turn-info-mount {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-choices {
+    position: relative !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 920px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 4px auto !important;
+    padding: 12px 64px 12px !important;
+    background: #fdf9ee !important;
+    border: 1px solid #d8c68e !important;
+    border-radius: 12px !important;
+    box-shadow: 0 6px 22px rgba(20, 10, 40, .22);
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-nav {
+    width: 100% !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-left-arrow {
+    position: absolute !important;
+    left: 18px !important;
+    top: 40% !important;
+    transform: translateY(-50%);
+    float: none !important;
+    cursor: pointer;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-right-arrow {
+    position: absolute !important;
+    right: 18px !important;
+    top: 40% !important;
+    transform: translateY(-50%);
+    float: none !important;
+    cursor: pointer;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-heading {
+    font-size: 20px !important;
+    line-height: 1.3 !important;
+    margin: 0 0 6px !important;
+    padding: 0 !important;
+    text-align: center !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-player-name {
+    margin: 0 0 2px !important;
+    font-size: 14px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-description {
+    margin: 4px 0 6px !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-description p {
+    margin: 4px 0 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #job-text {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    margin: 6px auto 0 !important;
+    padding: 4px 6px !important;
+    text-align: center !important;
+    font-size: 13px !important;
+    line-height: 1.45 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #job-text div {
+    display: inline-block !important;
+    margin: 2px 10px !important;
+    font-size: 13px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] #dream-choice-btn {
+    display: block !important;
+    box-sizing: border-box !important;
+    height: 40px !important;
+    width: auto !important;
+    min-width: 210px !important;
+    margin: 2px auto 10px !important;
+    padding: 6px 28px !important;
+    border-radius: 999px !important;
+    border: 1.5px solid #9c6d18 !important;
+    background: linear-gradient(180deg, #f8d780, #dca538) !important;
+    color: #2b1b08 !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    letter-spacing: 1px !important;
+    box-shadow: 0 4px 12px rgba(120, 80, 10, .3) !important;
+    cursor: pointer !important;
+}
+
+/* 2) 回合结束阶段（无事件卡，仅结束回合提示 + 借还款 + 结束回合按钮）：大版面清晰展示 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] {
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px 20px !important;
+    gap: 8px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] > .cf-event-card {
+    display: none !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] > .cf-turn-info-mount {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    align-items: center !important;
+    overflow-y: auto !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #turn-info-box {
+    background: rgba(255, 250, 232, .06) !important;
+    border: 1px solid rgba(216, 180, 90, .35) !important;
+    border-radius: 12px !important;
+    padding: 14px 22px !important;
+    max-width: 720px;
+    color: #f7ecd2 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #turn-info-box h2 {
+    color: #f0d97a !important;
+    text-shadow: none !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #turn-info-box p {
+    color: #f7ecd2 !important;
+    text-shadow: none !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #repay-borrow-btns {
+    text-align: center !important;
+    margin-top: 12px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #repay-borrow-btns button,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #card-btns button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: 260px !important;
+    min-width: 140px !important;
+    min-height: 44px !important;
+    margin: 4px 8px !important;
+    padding: 6px 18px !important;
+    border-radius: 8px !important;
+    border: 1px solid #d8b462 !important;
+    background: linear-gradient(180deg, #644bb2, #422f86) !important;
+    color: #fff6dc !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+    cursor: pointer;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] > .cf-stage-actions {
+    display: block !important;
+    text-align: center !important;
+    flex: 0 0 auto !important;
+    padding: 6px 0 4px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #card-btns {
+    text-align: center !important;
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    margin: 4px 0 !important;
+    padding: 0 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #end-turn-btn {
+    min-width: 240px !important;
+    min-height: 48px !important;
+    font-size: 17px !important;
+    letter-spacing: 1px !important;
+    background: linear-gradient(180deg, #6b52b8, #473486) !important;
+    border: 1.5px solid #f0cf78 !important;
+    cursor: pointer !important;
+}
+
+/* 非 board 态舞台统一防溢出遮挡，矮屏可内部滚动 */
+body.cf-dashboard-on .cf-stage:not([data-cf-mode="board"]) {
+    overflow: hidden !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="dream"] {
+    overflow-y: auto !important;
+}
+
+/* ================= V5 修复：骰子黑圈/数量交接、原生空壳彩框、事件卡 02 版式重排 ================= */
+/* 1) 去掉骰盘底部黑色椭圆托盘圈与阴影圈，掷骰动画期间常驻骰子平滑隐藏交接 */
+body.cf-dashboard-on .cf-ring-center {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+body.cf-dashboard-on .cf-ring-dice::before {
+    display: none !important;
+}
+body.cf-dashboard-on .cf-ring-dice {
+    transition: opacity .1s linear;
+}
+body.cf-dashboard-on .cf-ring-dice.cf-dice-hold {
+    opacity: 0 !important;
+}
+body.cf-dashboard-on .cf3d-layer {
+    background: transparent !important;
+}
+
+/* 2) 原棋盘中央原生 #turn-info 内容已被移入舞台，清掉残留空壳的彩色边框与底色（保留 td 尺寸不动棋盘网格） */
+body.cf-dashboard-on #turn-info,
+body.cf-dashboard-on #info,
+body.cf-dashboard-on #info-card-td {
+    border-color: transparent !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* 3) 事件卡态（非 finishOnly）：对齐设计稿 02 —— 居中金边米黄大卡纸，左横图右深字，底部一排紫金按钮 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 45%) minmax(0, 55%) !important;
+    grid-template-rows: auto auto !important;
+    grid-template-areas: "art info" "actions actions" !important;
+    align-content: center !important;
+    justify-content: center !important;
+    column-gap: 14px !important;
+    row-gap: 6px !important;
+    width: min(1020px, calc(100% - 44px)) !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100% - 20px) !important;
+    align-self: center !important;
+    justify-self: center !important;
+    background: linear-gradient(180deg, #fdf8e9, #f7edd2) !important;
+    border: 2px solid #b99145 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, .42) !important;
+    padding: 12px 18px 14px !important;
+    overflow: hidden !important;
+    color: #2f2115 !important;
+}
+/* 清除掉到 grid 隐式行里的杂框 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) > .cf-panel-heading,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) > .cf-board-toggle,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) > .cf-deal-meta,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) > .cf-stage-caption {
+    display: none !important;
+}
+/* 左列：丝带 + 横向等比裁切插图（不再拉伸成竖长条） */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) > .cf-event-card {
+    grid-area: art !important;
+    align-self: center !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 4px 4px 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) .cf-event-card .cf-ribbon {
+    position: static !important;
+    margin: 0 auto 10px !important;
+    transform: none !important;
+    min-width: 180px;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) .cf-event-illustration {
+    width: 100% !important;
+    height: 215px !important;
+    min-height: 0 !important;
+    max-height: 215px !important;
+    aspect-ratio: auto !important;
+    border-radius: 10px !important;
+    border: 1px solid #cdb582 !important;
+    overflow: hidden !important;
+    background: rgba(255, 255, 255, .35) !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) .cf-event-illustration img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) .cf-event-illustration.cf-illustration-empty {
+    display: none !important;
+}
+/* 右列：原生卡片正文（深棕字配米黄纸底，彻底解决文字隐身） */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) > .cf-turn-info-mount {
+    grid-area: info !important;
+    align-self: center !important;
+    margin: 0 !important;
+    padding: 2px 4px !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    max-height: 390px !important;
+    overflow-y: auto !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box {
+    display: block;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 6px !important;
+    margin: 0 !important;
+    color: #2f2115 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box *:not(button):not(input) {
+    color: #2f2115 !important;
+    text-shadow: none !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box .card-title {
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 0 8px !important;
+    text-align: left !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box .card-title h2,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box h2 {
+    color: #7b241c !important;
+    font-size: 20px !important;
+    margin: 0 0 8px !important;
+    line-height: 1.3 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box p {
+    margin: 6px 0 !important;
+    font-size: 14px !important;
+    line-height: 1.55 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box table,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box td,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #turn-info-box th {
+    color: #2f2115 !important;
+    background: transparent !important;
+    font-size: 13px !important;
+    border-color: rgba(120, 90, 40, .25) !important;
+}
+/* #turn-instructions 由引擎 clearCards/nextTurn 内联控制显隐，不用 CSS display 覆盖，避免影响 AI 的 :visible 判定 */
+/* #finish-instructions 在非结束回合版式下不显示（AI 调度只读 #turn-instructions，不读 #finish-instructions） */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="0"] #finish-instructions {
+    display: none !important;
+}
+/* 底部通栏按钮区：紫金按钮整齐横排 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) > .cf-stage-actions {
+    grid-area: actions !important;
+    background: transparent !important;
+    border: none !important;
+    border-top: 1px solid rgba(150, 115, 50, .28) !important;
+    margin: 6px 0 0 !important;
+    padding: 12px 0 2px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 10px !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #card-btns,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #finish-turn-container {
+    text-align: center !important;
+    width: 100% !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #card-btns button,
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"]:not([data-cf-finish="1"]) #finish-turn-container button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: 260px !important;
+    margin: 4px 6px !important;
+    vertical-align: middle !important;
+    min-width: 136px !important;
+    height: 42px !important;
+    min-height: 0 !important;
+    padding: 6px 18px !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, #644bb2, #422f86) !important;
+    border: 1px solid #d8b462 !important;
+    color: #fff6dc !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 3px 8px rgba(40, 20, 80, .25) !important;
+    cursor: pointer;
+}
+/* finishOnly 的结束回合按钮同样紫金风格且不换行 */
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #end-turn-btn {
+    white-space: nowrap !important;
+    color: #fff6dc !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="card"][data-cf-finish="1"] #finish-turn-container {
+    text-align: center !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+/* 棋盘态独立交易入口（在常驻掷骰胶囊右侧），仅 board 态显示 */
+body.cf-dashboard-on .cf-board-trade-btn {
+    display: none !important;
+}
+body.cf-dashboard-on .cf-stage[data-cf-mode="board"] > .cf-board-trade-btn {
+    display: inline-flex !important;
+    position: absolute !important;
+    left: calc(50% + 82px) !important;
+    bottom: 16px !important;
+    z-index: 12 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 5px 14px !important;
+    min-height: 0 !important;
+    border-radius: 999px !important;
+    border: 1.2px solid rgba(236, 198, 110, .8) !important;
+    background: rgba(48, 34, 92, .92) !important;
+    color: #f6d786 !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+}
+
+/* ---- 收支面板：收入/支出高度均分（各占剩余空间 50%），项目多自动两列 ---- */
+body.cf-dashboard-on .cf-finance .cf-income-mount,
+body.cf-dashboard-on .cf-finance .cf-expense-mount {
+    flex: 1 1 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+}
+body.cf-dashboard-on .cf-finance .cf-income-mount {
+    margin: 6px 9px 0 !important;
+}
+body.cf-dashboard-on .cf-finance .cf-expense-mount {
+    margin: 8px 9px 0 !important;
+}
+body.cf-dashboard-on .cf-finance .cf-net-cash-bar {
+    flex: 0 0 auto !important;
+    margin: 8px 9px 9px !important;
+}
+
+body.cf-dashboard-on .cf-finance #income-table,
+body.cf-dashboard-on .cf-finance #expense-table {
+    flex: 1 1 auto !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: max-content !important;
+    align-content: start !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 3px !important;
+    box-sizing: border-box !important;
+    border: none !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    table-layout: auto !important;
+    background: transparent !important;
+    column-gap: 6px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scrollbar-width: thin;
+}
+body.cf-dashboard-on .cf-finance #income-table.cf-two-col,
+body.cf-dashboard-on .cf-finance #expense-table.cf-two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+body.cf-dashboard-on .cf-finance #income-table > tbody,
+body.cf-dashboard-on .cf-finance #expense-table > tbody {
+    display: contents !important;
+}
+
+/* 表头吸顶在卡片列表顶部，底部合计条由 flex 固定在卡片底部 */
+body.cf-dashboard-on .cf-finance #income-row-head,
+body.cf-dashboard-on .cf-finance #expenses-row-head {
+    display: block !important;
+    grid-column: 1 / -1 !important;
+    position: sticky !important;
+    top: -1px !important;
+    z-index: 3 !important;
+    height: 24px !important;
+    background: #eef7f0 !important;
+}
+body.cf-dashboard-on .cf-finance #expenses-row-head {
+    background: #fdf0ed !important;
+}
+body.cf-dashboard-on .cf-finance #income-row-head th,
+body.cf-dashboard-on .cf-finance #expenses-row-head th {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid rgba(70, 120, 80, .25) !important;
+    padding: 2px 4px 4px !important;
+    margin: 0 !important;
+    font-size: 12px !important;
+    line-height: 18px !important;
+}
+body.cf-dashboard-on .cf-finance #expenses-row-head th {
+    border-bottom-color: rgba(170, 70, 60, .22) !important;
+}
+
+body.cf-dashboard-on .cf-finance #income-table .cf-fin-hide,
+body.cf-dashboard-on .cf-finance #expense-table .cf-fin-hide {
+    display: none !important;
+}
+body.cf-dashboard-on .cf-finance #income-table .cf-fin-row,
+body.cf-dashboard-on .cf-finance #expense-table .cf-fin-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+    margin: 0 !important;
+    padding: 0 3px !important;
+    border: none !important;
+    border-bottom: 1px dashed rgba(70, 90, 60, .13) !important;
+    background: transparent !important;
+    font-size: 11.5px !important;
+    line-height: 16px !important;
+}
+body.cf-dashboard-on .cf-finance #income-table:not(.cf-two-col) .cf-fin-row {
+    font-size: 12px !important;
+    padding: 0 4px !important;
+}
+body.cf-dashboard-on .cf-finance #income-table .cf-fin-row > td,
+body.cf-dashboard-on .cf-finance #expense-table .cf-fin-row > td {
+    display: block !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    font-size: inherit !important;
+    line-height: 16px !important;
+    white-space: nowrap !important;
+}
+body.cf-dashboard-on .cf-finance #income-table .cf-fin-row > td:first-child,
+body.cf-dashboard-on .cf-finance #expense-table .cf-fin-row > td:first-child {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    text-align: left !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+body.cf-dashboard-on .cf-finance #income-table .cf-fin-row > td:last-child,
+body.cf-dashboard-on .cf-finance #expense-table .cf-fin-row > td:last-child {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
+    padding-left: 4px !important;
+    text-align: right !important;
+    font-variant-numeric: tabular-nums !important;
+    font-weight: 600 !important;
+}
+
+/* 收入分类小标题（利息/股息、房地产/企业）：仅在下方有项目时显示，通栏窄行 */
+body.cf-dashboard-on .cf-finance #income-table .cf-fin-group {
+    display: block !important;
+    grid-column: 1 / -1 !important;
+    flex: 0 0 auto !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: 20px !important;
+    margin: 2px 0 0 !important;
+    padding: 2px 4px 0 !important;
+    border: none !important;
+    background: transparent !important;
+}
+body.cf-dashboard-on .cf-finance #income-table .cf-fin-group > td {
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    color: #5b7863 !important;
+    line-height: 16px !important;
+    text-align: left !important;
+}
+body.cf-dashboard-on .cf-finance .cf-fin-total {
+    flex: 0 0 auto !important;
+}
+
+/* 两列模式下每个条目用上下两行紧凑小卡（上名称、下金额），避免长名称与大额数字互相挤压截断 */
+body.cf-dashboard-on .cf-finance #income-table.cf-two-col .cf-fin-row,
+body.cf-dashboard-on .cf-finance #expense-table.cf-two-col .cf-fin-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: center !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    padding: 1px 2px !important;
+}
+body.cf-dashboard-on .cf-finance #income-table.cf-two-col .cf-fin-row > td:first-child,
+body.cf-dashboard-on .cf-finance #expense-table.cf-two-col .cf-fin-row > td:first-child {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    line-height: 14px !important;
+    text-align: left !important;
+}
+body.cf-dashboard-on .cf-finance #income-table.cf-two-col .cf-fin-row > td:last-child,
+body.cf-dashboard-on .cf-finance #expense-table.cf-two-col .cf-fin-row > td:last-child {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    font-size: 12px !important;
+    line-height: 16px !important;
+    text-align: left !important;
+}
+
+/* ---- 掷骰白框弹窗：白框内滚动骰子，最终朝上的顶面 = 走的步数 ---- */
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: transparent !important;
+    perspective: 1000px;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(22, 10, 48, .32);
+    pointer-events: none;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-card {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    max-width: 92vw;
+    min-width: 320px;
+    background: #ffffff !important;
+    border-radius: 20px !important;
+    padding: 16px 24px 16px !important;
+    border: 1px solid rgba(96, 68, 148, .14) !important;
+    box-shadow: 0 24px 64px rgba(16, 6, 38, .36), 0 4px 16px rgba(16, 6, 38, .14) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    overflow: hidden !important;
+    animation: cf3d-card-pop .24s cubic-bezier(.2, 1.1, .35, 1) both;
+}
+@keyframes cf3d-card-pop {
+    0% { transform: scale(.82) translateY(10px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-card-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 0 0 2px;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #3f2866;
+    line-height: 22px;
+    letter-spacing: .5px;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-stage {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative;
+    width: 100%;
+    perspective: 760px;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-item {
+    perspective: 680px !important;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-tilt {
+    transform: rotateX(-26deg) rotateY(-20deg) !important;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-shadow {
+    top: calc(100% - 3px) !important;
+    height: 24% !important;
+    background: radial-gradient(ellipse at center, rgba(48, 36, 72, .34) 0%, rgba(48, 36, 72, .16) 55%, rgba(48, 36, 72, 0) 100%) !important;
+    filter: blur(2px) !important;
+    opacity: .8;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-card-foot {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 4px;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-card .cf3d-total {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+    display: inline-block !important;
+    margin: 0 !important;
+    padding: 4px 22px !important;
+    border: none !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #5d3a8e 0%, #4b2b76 100%) !important;
+    color: #f8f2ff !important;
+    font-family: inherit !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    line-height: 24px !important;
+    letter-spacing: .5px !important;
+    text-shadow: none !important;
+    box-shadow: 0 4px 12px rgba(80, 48, 120, .26) !important;
+    opacity: 1 !important;
+    transform: scale(.96) !important;
+    transition: transform .22s cubic-bezier(.2, 1.3, .4, 1) !important;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-card .cf3d-total.cf3d-total-rolling {
+    opacity: .55 !important;
+}
+body.cf-dashboard-on .cf3d-layer.cf3d-modal-layer .cf3d-card .cf3d-total.cf3d-total-show {
+    transform: scale(1) !important;
 }

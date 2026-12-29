@@ -73,6 +73,21 @@
         setText(node, formatted);
     }
 
+    function setDollarMoney(node, value) {
+        if (!node) {
+            return;
+        }
+        var num = Number(value) || 0;
+        var abs = Math.abs(Math.round(num));
+        var formatted;
+        if (APP.display && typeof APP.display.numWithCommas === 'function') {
+            formatted = APP.display.numWithCommas(abs);
+        } else {
+            formatted = String(abs);
+        }
+        setText(node, (num < 0 ? '-$' : '$') + formatted);
+    }
+
     function setSignedTone(node, value) {
         if (!node) {
             return;
@@ -152,6 +167,29 @@
         slot.appendChild(fallback);
         assetNodes[name] = record;
         return slot;
+    }
+
+    // 职业名 -> 头像文件名（与 assets/avatars/{name}-avatar.webp 对应）
+    var CAREER_AVATAR_MAP = {
+        'Airline Pilot': 'dog-pilot',
+        'Business Manager': 'mouse-coach',
+        'Doctor (MD)': 'cat-doctor',
+        'Engineer': 'engineer-fox',
+        'Janitor': 'turtle-apprentice',
+        'Lawyer': 'raccoon-professor',
+        'Mechanic': 'squirrel-mechanic',
+        'Nurse': 'nurse-rabbit',
+        'Police Officer': 'dog-police',
+        'Secretary': 'secretary-owl',
+        'Teacher (K-12)': 'civet-professor',
+        'Truck Driver': 'truck-driver-bear',
+        'CEO': 'ceo-lion'
+    };
+
+    function careerAvatarSrc(playerObj) {
+        var job = playerObj && playerObj.jobTitle && playerObj.jobTitle[0];
+        var base = CAREER_AVATAR_MAP[job];
+        return base ? 'assets/avatars/' + base + '-avatar.webp' : null;
     }
 
     function applyAsset(name, initial) {
@@ -308,8 +346,11 @@
         moveNode('finance-summary', cashMount);
         finance.panel.appendChild(cashMount);
         var netBar = element('div', 'cf-net-cash-bar');
-        var netLabel = element('span', '', T('dashboard.monthlyCashflow'));
+        var netLabel = element('span', 'cf-net-label', T('dashboard.monthlyCashflow'));
         netLabel.setAttribute('data-cf-i18n', 'dashboard.monthlyCashflow');
+        var netSmall = element('small', '', T('dashboard.netSmall'));
+        netSmall.setAttribute('data-cf-i18n', 'dashboard.netSmall');
+        netLabel.appendChild(netSmall);
         refs.netCash = element('output', 'cf-money');
         netBar.appendChild(netLabel);
         netBar.appendChild(refs.netCash);
@@ -320,43 +361,74 @@
         var incomeMount = element('div', 'cf-income-mount');
         moveNode('income-table', incomeMount);
         finance.panel.appendChild(incomeMount);
+        // 收入/支出卡片底部合计行（对齐预览：总收入 / 总支出）
+        refs.incomeTotal = element('div', 'cf-fin-total cf-fin-total-inc');
+        var itLabel = element('span', 'cf-fin-total-label', T('dashboard.incomeTotal'));
+        itLabel.setAttribute('data-cf-i18n', 'dashboard.incomeTotal');
+        refs.incomeTotalVal = element('strong', 'cf-fin-total-val');
+        refs.incomeTotal.appendChild(itLabel);
+        refs.incomeTotal.appendChild(refs.incomeTotalVal);
+        incomeMount.appendChild(refs.incomeTotal);
         var expenseMount = element('div', 'cf-expense-mount');
         moveNode('expense-table', expenseMount);
         finance.panel.appendChild(expenseMount);
+        refs.expenseTotal = element('div', 'cf-fin-total cf-fin-total-exp');
+        var etLabel = element('span', 'cf-fin-total-label', T('dashboard.expenseTotal'));
+        etLabel.setAttribute('data-cf-i18n', 'dashboard.expenseTotal');
+        refs.expenseTotalVal = element('strong', 'cf-fin-total-val');
+        refs.expenseTotal.appendChild(etLabel);
+        refs.expenseTotal.appendChild(refs.expenseTotalVal);
+        expenseMount.appendChild(refs.expenseTotal);
+        // #finance-box 是 #game-area 直属节点，endDreamPhase 会 .show() 它；
+        // 搬入现金容器避免成为隐式第 5 网格行把舞台/账本挤塌，unmount 时随 records 逆序原位还原。
+        moveNode('finance-box', cashMount);
 
         var stage = makePanel('stage', 'dashboard.stage', 'cf-paper');
-        var art = element('div', 'cf-stage-art');
-        art.appendChild(makeAssetSlot('stage-ribbon', 'dashboard.ribbon', '', 'cf-ribbon-slot'));
-        art.appendChild(makeAssetSlot('stage-house', 'dashboard.house', 'CF', 'cf-house-slot'));
-        art.appendChild(makeAssetSlot('stage-event', 'dashboard.event', '', 'cf-event-slot'));
-        stage.panel.appendChild(art);
+        stage.panel.setAttribute('data-cf-mode', 'board');
+        stage.panel.setAttribute('data-cf-has-card', '0');
+        refs.stagePanel = stage.panel;
+        // 舞台左上角标题（对齐预览 stage-caption）
+        refs.stageCaption = element('div', 'cf-stage-caption', T('dashboard.boardCaption'));
+        refs.stageCaption.setAttribute('data-cf-i18n', 'dashboard.boardCaption');
+        stage.panel.appendChild(refs.stageCaption);
+        var heroWrap = element('div', 'cf-stage-hero-wrap');
+        heroWrap.setAttribute('data-cf-shell', '');
+        var hero = element('div', 'cf-stage-hero');
+        heroWrap.appendChild(hero);
+        stage.panel.appendChild(heroWrap);
+        if (window.CASHFLOW_ELLIPSE && window.CASHFLOW_ELLIPSE.createRing) {
+            window.CASHFLOW_ELLIPSE.createRing(hero);
+        }
+
+        var roadStageSlot = element('div', 'cf-stage-road-slot');
+        roadStageSlot.setAttribute('data-cf-shell', '');
+        stage.panel.appendChild(roadStageSlot);
+        refs.roadStageSlot = roadStageSlot;
+
+        var eventCard = element('div', 'cf-event-card');
+        eventCard.setAttribute('data-cf-shell', '');
+        var ribbon = element('div', 'cf-ribbon');
+        refs.ribbonLabel = element('span', 'cf-ribbon-label', T('dashboard.stage'));
+        ribbon.appendChild(refs.ribbonLabel);
+        eventCard.appendChild(ribbon);
+        eventCard.appendChild(makeAssetSlot('stage-event', 'dashboard.event', '', 'cf-event-illustration'));
+        stage.panel.appendChild(eventCard);
+
+        var turnMount = element('div', 'cf-turn-info-mount');
+        moveNode('dream-choices', turnMount);
+        moveNode('turn-info-box', turnMount);
+        stage.panel.appendChild(turnMount);
+        refs.turnMount = turnMount;
+
         var dealMeta = element('div', 'cf-deal-meta');
         refs.deal = element('span', 'cf-deal-name');
         refs.settlement = element('span', 'cf-settlement-offer');
         dealMeta.appendChild(refs.deal);
         dealMeta.appendChild(refs.settlement);
+        dealMeta.hidden = true;
         stage.panel.appendChild(dealMeta);
-        var turnMount = element('div', 'cf-turn-info-mount');
-        moveNode('dream-choices', turnMount);
-        moveNode('turn-info-box', turnMount);
-        stage.panel.appendChild(turnMount);
-        var pending = element('div', 'cf-pending-actions');
-        ['sellToPlayer', 'auction'].forEach(function(capability) {
-            var key = capability === 'sellToPlayer' ? 'dashboard.sellToPlayer' : 'dashboard.auction';
-            var button = element('button', 'cf-action-button', T(key));
-            button.type = 'button';
-            button.disabled = true;
-            button.setAttribute('data-cf-capability', 'disabled');
-            button.setAttribute('data-cf-reason', 'enginePending');
-            button.setAttribute('data-cf-i18n', key);
-            button.title = T('dashboard.enginePending');
-            button.setAttribute('aria-describedby', 'cf-engine-pending');
-            pending.appendChild(button);
-        });
-        stage.panel.appendChild(pending);
-        refs.pendingReason = element('p', 'cf-pending-reason', T('dashboard.enginePending'));
-        refs.pendingReason.id = 'cf-engine-pending';
-        stage.panel.appendChild(refs.pendingReason);
+        refs.dealMeta = dealMeta;
+
         var actions = element('div', 'cf-stage-actions');
         moveNode('card-btns', actions);
         moveNode('finish-turn-container', actions);
@@ -367,6 +439,18 @@
         boardToggle.setAttribute('data-cf-i18n', 'dashboard.showBoard');
         refs.boardToggle = boardToggle;
         stage.panel.appendChild(boardToggle);
+
+        var tradeEntryBtn = element('button', 'cf-board-trade-btn', T('dashboard.tradeBtn'));
+        tradeEntryBtn.type = 'button';
+        tradeEntryBtn.setAttribute('data-cf-shell', '1');
+        tradeEntryBtn.setAttribute('data-cf-i18n', 'dashboard.tradeBtn');
+        tradeEntryBtn.addEventListener('click', function() {
+            var nativeTrade = document.getElementById('trade-btn');
+            if (nativeTrade) {
+                nativeTrade.click();
+            }
+        });
+        stage.panel.appendChild(tradeEntryBtn);
 
         var assets = makePanel('assets', 'dashboard.assetsLiabilities', 'cf-paper');
         var assetsMount = element('div', 'cf-assets-mount');
@@ -386,8 +470,16 @@
         boardTitle.setAttribute('data-cf-i18n', 'dashboard.classicBoard');
         boardHeading.appendChild(boardTitle);
         boardDrawer.appendChild(boardHeading);
-        var highway = makeAssetSlot('ft-highway', 'dashboard.highway', 'FT', 'cf-highway-slot');
-        boardDrawer.appendChild(highway);
+        var roadDrawerSlot = element('div', 'cf-road-drawer-slot');
+        roadDrawerSlot.setAttribute('data-cf-shell', '');
+        boardDrawer.appendChild(roadDrawerSlot);
+        refs.roadDrawerSlot = roadDrawerSlot;
+        var roadMount = element('div', 'cf-road-mount');
+        if (window.CASHFLOW_ELLIPSE && window.CASHFLOW_ELLIPSE.createHighway) {
+            window.CASHFLOW_ELLIPSE.createHighway(roadMount);
+        }
+        roadDrawerSlot.appendChild(roadMount);
+        refs.roadMount = roadMount;
         var boardBody = element('div', 'cf-board-body');
         moveNode('game-container', boardBody);
         boardDrawer.appendChild(boardBody);
@@ -442,12 +534,19 @@
                 var slot = makeAssetSlot('avatar-' + (index + 1), 'dashboard.avatar', 'P');
                 slot.classList.add('cf-player-avatar');
                 slot.setAttribute('data-avatar-number', String(index + 1));
+                var chip = element('span', 'cf-player-chip', T('dashboard.acting'));
+                chip.setAttribute('data-cf-i18n', 'dashboard.acting');
+                var job = element('span', 'cf-player-job', '—');
                 var progress = element('span', 'cf-player-progress');
                 var bar = element('span', 'cf-player-progress-bar');
                 progress.appendChild(bar);
+                var nums = element('span', 'cf-player-nums', '—');
                 row.appendChild(slot);
                 row.appendChild(label);
+                row.appendChild(chip);
+                row.appendChild(job);
                 row.appendChild(progress);
+                row.appendChild(nums);
                 row.setAttribute('data-cf-enhanced', '1');
                 avatarRows.push(row);
             }
@@ -458,20 +557,215 @@
             if (!summary) {
                 return;
             }
-            row.classList.toggle('cf-current', index === state.currentPlayerIndex);
+            var isCurrent = index === state.currentPlayerIndex;
+            row.classList.toggle('cf-current', isCurrent);
             row.classList.toggle('cf-finished', summary.finished);
-            row.setAttribute('aria-current', index === state.currentPlayerIndex ? 'true' : 'false');
+            row.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+            var chip = row.querySelector('.cf-player-chip');
+            if (chip) {
+                chip.style.display = isCurrent ? 'inline-block' : 'none';
+            }
             if (bar) {
                 var progress = Math.max(0, Math.min(100, summary.passiveRatio * 100));
                 bar.style.width = progress.toFixed(1) + '%';
             }
+            var job = row.querySelector('.cf-player-job');
+            if (job) {
+                var playerObj = (typeof APP !== 'undefined' && APP.players && APP.players[index]) ? APP.players[index] : null;
+                var jobTitle = playerObj && playerObj.jobTitle && playerObj.jobTitle[0] ? playerObj.jobTitle[0] : null;
+                var jobLabel = jobTitle;
+                if (jobTitle && APP.i18n && typeof APP.i18n.t === 'function') {
+                    jobLabel = APP.i18n.t(jobTitle) || jobTitle;
+                }
+                setText(job, jobLabel || '—');
+            }
+            var nums = row.querySelector('.cf-player-nums');
+            if (nums) {
+                var playerObj = (typeof APP !== 'undefined' && APP.players && APP.players[index]) ? APP.players[index] : null;
+                var passive = playerObj && playerObj.passiveIncome != null ? Number(playerObj.passiveIncome) : 0;
+                var expenses = playerObj && playerObj.totalExpenses != null ? Number(playerObj.totalExpenses) : 0;
+                setText(nums, T('dashboard.cardNums', {
+                    p: APP.display && APP.display.numWithCommas ? APP.display.numWithCommas(Math.round(passive)) : Math.round(passive),
+                    e: APP.display && APP.display.numWithCommas ? APP.display.numWithCommas(Math.round(expenses)) : Math.round(expenses)
+                }));
+            }
             var initial = summary.name ? Array.from(summary.name.trim())[0] : 'P';
             var slotName = 'avatar-' + (index + 1);
+            // 按职业名匹配头像，而非按玩家序号
+            var playerObj = (typeof APP !== 'undefined' && APP.players && APP.players[index]) ? APP.players[index] : null;
+            var src = careerAvatarSrc(playerObj);
+            window.CASHFLOW_ASSETS = window.CASHFLOW_ASSETS || {};
+            window.CASHFLOW_ASSETS[slotName] = src;
             applyAsset(slotName, initial);
             if (avatar) {
                 avatar.setAttribute('aria-label', T('dashboard.avatar', { number: index + 1 }));
             }
         });
+    }
+
+    // 卡牌 DOM id -> 事件卡插画文件名 + 丝带标题词条键
+    var CARD_ILLUSTRATIONS = [
+        ['deal-card-real-estate', 'real-estate', 'eventCard.realEstate'],
+        ['deal-card-limited', 'business', 'eventCard.business'],
+        ['deal-card-automated', 'business', 'eventCard.business'],
+        ['deal-company-card', 'business', 'eventCard.business'],
+        ['deal-personal-loan-card', 'business', 'eventCard.business'],
+        ['deal-coin-card', 'real-estate', 'eventCard.realEstate'],
+        ['deal-card-stock', 'stock', 'eventCard.stock'],
+        ['deal-cd-card', 'stock', 'eventCard.stock'],
+        ['offer-card', 'market', 'eventCard.market'],
+        ['settlement-card', 'market', 'eventCard.market'],
+        ['charity-card', 'charity', 'eventCard.charity'],
+        ['doodad-card', 'doodad', 'eventCard.doodad'],
+        ['downsize-card', 'doodad', 'eventCard.doodad'],
+        ['kid-card', 'kid', 'eventCard.kid'],
+        ['opp-card', 'business', 'eventCard.opportunity'],
+        ['ft-opp-card', 'business', 'eventCard.business'],
+        ['ft-doodad-card', 'doodad', 'eventCard.doodad'],
+        ['ft-cashflow-day', 'market', 'eventCard.cashflowDay'],
+        ['fast-track-intro-card', 'business', 'eventCard.fastTrack'],
+        ['fast-track-option-card', 'business', 'eventCard.fastTrack'],
+        ['ft-finish-turn-card', 'business', 'eventCard.fastTrack'],
+        ['win-game-card', 'dream', 'eventCard.win']
+    ];
+
+    // 没有专属插画的表单/结算卡（借款、还款、确认支付、破产、快车道回合说明等），同样触发事件卡态避免挤压棋盘
+    var STAGE_FORM_IDS = [
+        'repay-card', 'borrow-card', 'repay-loan-card', 'cannot-afford-card',
+        'cannot-afford-loan-card', 'pay-confirm-card', 'bankrupt-card', 'lose-card',
+        'bankrupt-game-over-card', 'ft-turn-instructions'
+    ];
+
+    // getClientRects 为空代表自身或祖先 display:none（jQuery .hide() 只改内联样式时最可靠）
+    function isRendered(node) {
+        return !!(node && !node.hidden && node.getClientRects().length > 0);
+    }
+
+    function findRenderedCard() {
+        for (var i = 0; i < CARD_ILLUSTRATIONS.length; i++) {
+            var entry = CARD_ILLUSTRATIONS[i];
+            if (entry[0] === 'dream-choices') {
+                continue;
+            }
+            if (isRendered(document.getElementById(entry[0]))) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    function findRenderedForm() {
+        for (var i = 0; i < STAGE_FORM_IDS.length; i++) {
+            if (isRendered(document.getElementById(STAGE_FORM_IDS[i]))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    var NON_ACTION_ROLL_IDS = { 'roll-btn': true, 'roll2-btn': true, 'ft-roll-btn': true, 'ft-roll2-btn': true, 'trade-btn': true };
+
+    // 只按引擎自身的 display/hidden 判断可见，不读祖先 opacity：
+    // board 态下壳层用 opacity:0 + height:0 收纳容器，读 opacity 会反向误判导致永远无法切回交互态
+    function isEngineShown(node) {
+        return !!(node && !node.hidden && node.getClientRects().length > 0 &&
+            window.getComputedStyle(node).display !== 'none');
+    }
+
+    // 回合结束阶段（finishTurn 隐藏所有卡片，只显示结束回合与借还款按钮）或无卡但有操作按钮时，
+    // 必须切出 board 态，否则 board 态收纳规则会把按钮一起隐藏导致卡死
+    function hasPendingStageActions() {
+        var ids = ['finish-turn-container', 'card-btns', 'repay-borrow-btns'];
+        for (var i = 0; i < ids.length; i++) {
+            var box = document.getElementById(ids[i]);
+            if (!isEngineShown(box)) continue;
+            var btns = box.querySelectorAll('button');
+            for (var j = 0; j < btns.length; j++) {
+                if (NON_ACTION_ROLL_IDS[btns[j].id]) continue;
+                if (isEngineShown(btns[j])) return true;
+            }
+        }
+        var infoBox = document.getElementById('turn-info-box');
+        if (isEngineShown(infoBox)) {
+            var ib = infoBox.querySelectorAll('button, input[type="button"], input[type="submit"]');
+            for (var k = 0; k < ib.length; k++) {
+                if (NON_ACTION_ROLL_IDS[ib[k].id]) continue;
+                if (isEngineShown(ib[k])) return true;
+            }
+        }
+        return false;
+    }
+
+    // 主舞台四态：dream（选梦想）/ board（棋盘态 A）/ card（事件卡态 B）/ fasttrack（公路态 C）
+    function updateStageMode(state) {
+        var stagePanel = refs.stagePanel;
+        if (!stagePanel) {
+            return { mode: 'board', hasCard: false };
+        }
+        var inDream = isRendered(document.getElementById('dream-choices'));
+        var cardEntry = findRenderedCard();
+        var formActive = !cardEntry && findRenderedForm();
+        var onFastTrack = !!(state.player && state.player.fastTrack === true);
+        var actionPending = hasPendingStageActions();
+
+        var mode = 'board';
+        if (inDream) {
+            mode = 'dream';
+        } else if (onFastTrack) {
+            mode = 'fasttrack';
+        } else if (cardEntry || formActive || actionPending) {
+            mode = 'card';
+        }
+
+        var finishOnly = mode === 'card' && !cardEntry && !formActive;
+        if (stagePanel.getAttribute('data-cf-finish') !== (finishOnly ? '1' : '0')) {
+            stagePanel.setAttribute('data-cf-finish', finishOnly ? '1' : '0');
+        }
+
+        var hasCard = mode === 'dream' || !!(cardEntry || formActive);
+        if (stagePanel.getAttribute('data-cf-mode') !== mode) {
+            stagePanel.setAttribute('data-cf-mode', mode);
+        }
+        var hasCardFlag = hasCard ? '1' : '0';
+        if (stagePanel.getAttribute('data-cf-has-card') !== hasCardFlag) {
+            stagePanel.setAttribute('data-cf-has-card', hasCardFlag);
+        }
+        if (refs.turnMount) {
+            refs.turnMount.classList.toggle('cf-hide-dream', !inDream);
+        }
+        if (refs.dealMeta) {
+            var showDeal = !!state.deal && mode !== 'board';
+            if (refs.dealMeta.hidden !== !showDeal) {
+                refs.dealMeta.hidden = !showDeal;
+            }
+        }
+
+        // 公路态 C 把同一条公路节点搬进主舞台，其余时候放回抽屉原位，不重建 DOM
+        var roadMount = refs.roadMount;
+        var targetSlot = mode === 'fasttrack' ? refs.roadStageSlot : refs.roadDrawerSlot;
+        if (roadMount && targetSlot && roadMount.parentNode !== targetSlot) {
+            targetSlot.appendChild(roadMount);
+        }
+        return { mode: mode, hasCard: hasCard, cardEntry: cardEntry };
+    }
+
+    function updateEventCard(state, mode, cardEntry) {
+        var match = mode === 'dream'
+            ? ['dream-choices', 'dream', 'eventCard.dream']
+            : cardEntry;
+        window.CASHFLOW_ASSETS = window.CASHFLOW_ASSETS || {};
+        if (match) {
+            window.CASHFLOW_ASSETS['stage-event'] = 'assets/cards/' + match[1] + '.webp';
+            setText(refs.ribbonLabel, T(match[2]));
+        } else {
+            window.CASHFLOW_ASSETS['stage-event'] = null;
+            setText(refs.ribbonLabel, T(mode === 'fasttrack' ? 'eventCard.fastTrack' : 'dashboard.stage'));
+        }
+        applyAsset('stage-event', '');
+        var slot = assetNodes['stage-event'] && assetNodes['stage-event'].slot;
+        if (slot) {
+            slot.classList.toggle('cf-illustration-empty', !match);
+        }
     }
 
     function syncCapabilityMarkers() {
@@ -506,7 +800,6 @@
             node.title = text;
             node.setAttribute('aria-label', text);
         });
-        setText(refs.pendingReason, T('dashboard.enginePending'));
         if (refs.boardToggle) {
             setText(refs.boardToggle, T(boardOpen ? 'dashboard.hideBoard' : 'dashboard.showBoard'));
         }
@@ -537,7 +830,15 @@
         setMoney(refs.kpiPassive.value, state.passiveIncome);
         setMoney(refs.kpiExpenses.value, state.totalExpenses);
         setText(refs.kpiRound.value, APP.turnCount || 0);
-        setMoney(refs.netCash, state.payday);
+        setDollarMoney(refs.netCash, state.payday);
+        if (refs.incomeTotalVal) {
+            setDollarMoney(refs.incomeTotalVal, state.totalIncome);
+        }
+        if (refs.expenseTotalVal) {
+            setDollarMoney(refs.expenseTotalVal, state.totalExpenses);
+        }
+        syncBalanceSheetExtras(state);
+        syncFinanceCards();
         setMoney(refs.ringPassive, state.passiveIncome);
         setMoney(refs.ringExpenses, state.totalExpenses);
         setSignedTone(refs.kpiCash.value, state.cash);
@@ -565,10 +866,14 @@
         }
 
         enhancePlayerRows(state);
-        applyAsset('stage-ribbon', '');
-        applyAsset('stage-house', 'CF');
-        applyAsset('stage-event', '');
-        applyAsset('ft-highway', 'FT');
+        var stageInfo = updateStageMode(state);
+        updateEventCard(state, stageInfo.mode, stageInfo.cardEntry);
+        if (window.CASHFLOW_ELLIPSE && window.CASHFLOW_ELLIPSE.syncRing) {
+            window.CASHFLOW_ELLIPSE.syncRing(state);
+        }
+        if (window.CASHFLOW_ELLIPSE && window.CASHFLOW_ELLIPSE.syncHighway) {
+            window.CASHFLOW_ELLIPSE.syncHighway(state);
+        }
         syncCapabilityMarkers();
     }
 
@@ -610,6 +915,189 @@
         scheduleRefresh();
     }
 
+    function makeBsExtraRow(label, valueText, cls) {
+        var tr = element('tr', 'cf-bs-extra ' + cls);
+        tr.appendChild(element('td', '', label));
+        tr.appendChild(element('td', '', valueText));
+        return tr;
+    }
+
+    function formatDollar(value) {
+        var num = Math.round(Number(value) || 0);
+        var abs = APP.display && APP.display.numWithCommas ? APP.display.numWithCommas(Math.abs(num)) : String(Math.abs(num));
+        return (num < 0 ? '-$' : '$') + abs;
+    }
+
+    // 对齐预览资产负债表：补“手头现金”首行，空持仓分类补 $0 占位行；卸载时全部移除
+    function syncBalanceSheetExtras(state) {
+        var table = document.getElementById('asset-table');
+        if (!table) {
+            return;
+        }
+        var header = document.getElementById('asset-table-header');
+        var cashBody = header && header.parentNode ? header.parentNode.nextElementSibling : null;
+        if (cashBody && cashBody.tagName === 'TBODY') {
+            var cashRow = table.querySelector('tr.cf-bs-cash-row');
+            var label = T('dashboard.bsCash');
+            var val = formatDollar(state.cash);
+            if (!cashRow) {
+                cashRow = makeBsExtraRow(label, val, 'cf-bs-cash-row');
+                cashBody.appendChild(cashRow);
+            } else {
+                if (cashRow.parentNode !== cashBody) {
+                    cashBody.appendChild(cashRow);
+                }
+                var tds = cashRow.querySelectorAll('td');
+                setText(tds[0], label);
+                setText(tds[1], val);
+            }
+        }
+        [['asset-stock-body', 'dashboard.bsStock'], ['asset-real-estate-body', 'dashboard.bsRE']].forEach(function(pair) {
+            var body = document.getElementById(pair[0]);
+            if (!body) {
+                return;
+            }
+            var placeholder = body.querySelector('tr.cf-bs-placeholder-row');
+            var realCount = 0;
+            for (var i = 0; i < body.rows.length; i++) {
+                if (!body.rows[i].classList.contains('cf-bs-extra')) {
+                    realCount++;
+                }
+            }
+            var headRow = body.previousElementSibling ? body.previousElementSibling.querySelector('tr') : null;
+            if (headRow) {
+                headRow.classList.toggle('cf-bs-empty-head', realCount === 0);
+            }
+            if (realCount === 0) {
+                var text = T(pair[1]);
+                if (!placeholder) {
+                    placeholder = makeBsExtraRow(text, '$0', 'cf-bs-placeholder-row');
+                    body.appendChild(placeholder);
+                } else {
+                    var cells = placeholder.querySelectorAll('td');
+                    setText(cells[0], text);
+                    setText(cells[1], '$0');
+                }
+            } else if (placeholder && placeholder.parentNode) {
+                placeholder.parentNode.removeChild(placeholder);
+            }
+        });
+    }
+
+    function toggleFinClass(node, cls, on) {
+        if (!node) {
+            return;
+        }
+        var want = !!on;
+        if (node.classList.contains(cls) !== want) {
+            node.classList.toggle(cls, want);
+        }
+    }
+
+    // 收支卡片：收入/支出高度由 CSS 均分；项目超过 4 项自动切两列，空分类小标题隐藏
+    // 可见性只读引擎写入的内联 style.display / hidden，不读被 CSS 影响的计算 display
+    function syncFinanceCards() {
+        var configs = [
+            {
+                tableId: 'income-table',
+                headId: 'income-row-head',
+                rowClass: 'income-row',
+                groups: {
+                    'income-interest-title': 'income-interest-body',
+                    'income-real-estate-title': 'income-real-estate-body'
+                }
+            },
+            {
+                tableId: 'expense-table',
+                headId: 'expenses-row-head',
+                rowClass: 'expenses-row',
+                groups: {}
+            }
+        ];
+        for (var c = 0; c < configs.length; c++) {
+            var cfg = configs[c];
+            var table = document.getElementById(cfg.tableId);
+            if (!table) {
+                continue;
+            }
+            var itemCount = 0;
+            var rows = Array.prototype.slice.call(table.getElementsByTagName('tr'));
+            for (var i = 0; i < rows.length; i++) {
+                var tr = rows[i];
+                if (tr.id === cfg.headId) {
+                    toggleFinClass(tr, 'cf-fin-row', false);
+                    toggleFinClass(tr, 'cf-fin-group', false);
+                    toggleFinClass(tr, 'cf-fin-hide', false);
+                    continue;
+                }
+                var groupBodyId = cfg.groups[tr.id];
+                if (groupBodyId) {
+                    var body = document.getElementById(groupBodyId);
+                    var hasItems = false;
+                    if (body) {
+                        for (var b = 0; b < body.rows.length; b++) {
+                            var br = body.rows[b];
+                            if (br.style.display !== 'none' && !br.hidden) {
+                                hasItems = true;
+                                break;
+                            }
+                        }
+                    }
+                    toggleFinClass(tr, 'cf-fin-row', false);
+                    toggleFinClass(tr, 'cf-fin-group', hasItems);
+                    toggleFinClass(tr, 'cf-fin-hide', !hasItems);
+                    continue;
+                }
+                var isRealItem = tr.classList.contains(cfg.rowClass) && tr.cells && tr.cells.length >= 2;
+                var shown = isRealItem && tr.style.display !== 'none' && !tr.hidden;
+                toggleFinClass(tr, 'cf-fin-group', false);
+                toggleFinClass(tr, 'cf-fin-row', shown);
+                toggleFinClass(tr, 'cf-fin-hide', !shown);
+                if (shown) {
+                    itemCount++;
+                }
+            }
+            toggleFinClass(table, 'cf-two-col', itemCount > 4);
+        }
+    }
+
+    function restoreFinanceCards() {
+        var ids = ['income-table', 'expense-table'];
+        for (var k = 0; k < ids.length; k++) {
+            var table = document.getElementById(ids[k]);
+            if (!table) {
+                continue;
+            }
+            table.classList.remove('cf-two-col');
+            if (!table.getAttribute('class')) {
+                table.removeAttribute('class');
+            }
+            var rows = table.getElementsByTagName('tr');
+            for (var i = 0; i < rows.length; i++) {
+                rows[i].classList.remove('cf-fin-row', 'cf-fin-hide', 'cf-fin-group');
+                if (!rows[i].getAttribute('class')) {
+                    rows[i].removeAttribute('class');
+                }
+            }
+        }
+    }
+
+    function restoreBalanceSheetExtras() {
+        var extras = document.querySelectorAll('#asset-table tr.cf-bs-extra');
+        Array.prototype.forEach.call(extras, function(node) {
+            if (node.parentNode) {
+                node.parentNode.removeChild(node);
+            }
+        });
+        var heads = document.querySelectorAll('#asset-table tr.cf-bs-empty-head');
+        Array.prototype.forEach.call(heads, function(node) {
+            node.classList.remove('cf-bs-empty-head');
+            if (!node.getAttribute('class')) {
+                node.removeAttribute('class');
+            }
+        });
+    }
+
     function restorePlayerRows() {
         avatarRows.forEach(function(row) {
             var label = row.querySelector('.cf-player-name');
@@ -619,7 +1107,7 @@
                 }
                 row.removeChild(label);
             }
-            var extra = row.querySelectorAll('.cf-player-avatar, .cf-player-progress');
+            var extra = row.querySelectorAll('.cf-player-avatar, .cf-player-progress, .cf-player-sub, .cf-player-job, .cf-player-nums, .cf-player-chip');
             Array.prototype.forEach.call(extra, function(node) {
                 if (node.parentNode === row) {
                     row.removeChild(node);
@@ -667,6 +1155,8 @@
             refreshTimer = null;
         }
         restorePlayerRows();
+        restoreBalanceSheetExtras();
+        restoreFinanceCards();
         for (var i = records.length - 1; i >= 0; i--) {
             var record = records[i];
             if (record.marker && record.marker.parentNode) {
@@ -692,6 +1182,15 @@
             });
             root.classList.remove('cf-shell', 'cf-no-glow', 'cf-mobile-drawer-open');
             root.removeAttribute('data-mobile-tab');
+            root.removeAttribute('class');
+            // 清理 refresh() 期间写入的能力标记属性，保证经典 DOM 0 差异还原
+            var capabilityNodes = root.querySelectorAll('[data-cf-capability]');
+            Array.prototype.forEach.call(capabilityNodes, function(node) {
+                node.removeAttribute('data-cf-capability');
+            });
+        }
+        if (window.CASHFLOW_ELLIPSE && window.CASHFLOW_ELLIPSE.reset) {
+            window.CASHFLOW_ELLIPSE.reset();
         }
         document.body.classList.remove('cf-dashboard-on');
         mounted = false;

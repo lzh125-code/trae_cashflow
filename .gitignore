@@ -2,3 +2,6 @@
 docs/change log
 
 node_modules
+
+# 本地测试临时目录（测试脚本、测试导出截图统一放这里，不入库）
+temp/
